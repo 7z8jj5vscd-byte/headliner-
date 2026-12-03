@@ -332,7 +332,7 @@ export class Avatar {
     };
     if (st === 'buzz') { cap(.132, 1.6, -.5); return; }
     if (st === 'short') { cap(.14, 1.65, -.5); this.add(g, new THREE.SphereGeometry(.07, 20, 12), hm, [.03, .1, .07], [0, 0, .5], [1.4, .5, 1]); return; }
-    if (st === 'afro') { this.add(g, new THREE.SphereGeometry(.2, 36, 24), hm, [0, .05, -.03], null, [1.05, .95, 1]); return; }
+    if (st === 'afro') { cap(.145, 1.7, -.5); this.add(g, new THREE.SphereGeometry(.19, 36, 24), hm, [0, .1, -.07], [-.3, 0, 0], [1.05, .8, .85]); return; }
     cap();
     if (st === 'long' || st === 'curly' || st === 'bangs' || st === 'waves') {
       back(st === 'long' || st === 'bangs' ? .44 : .4, .13, st === 'curly' ? .18 : .155, .62, st === 'curly' ? .03 : .012);

@@ -16,18 +16,28 @@ function el(html, parent = document.body) { const d = document.createElement('di
 // ---------- title ----------
 export function titleScreen() {
   showHUD(false); closeAll();
-  const all = G.loadAll(), un = all.unlocked || { rise: false, ch: 1 };
-  const st = app.stage; st.clearNPCs(); st.setArtist(defaultLook(all.legend ? all.legend.look : ERA_LOOKS[1])); st.setSet('street'); st.setFrame('creator'); st.artist.setAnim('pose');
+  const all = G.loadAll(), un = all.unlocked || { rise: false };
+  const last = all.lg && all.last && all.lg[all.last];
+  const st = app.stage; st.clearNPCs(); st.setArtist(defaultLook(last ? last.look : ERA_LOOKS[1])); st.setSet('street'); st.setFrame('creator'); st.artist.setAnim('pose');
   const t = el(`<div id="title"><div class="tbox">
     <h1><span>HEADLINER</span>LEGENDS</h1>
     <div class="muted" style="margin-bottom:6px">Live the real careers of music legends, on their real dates. You write every song.</div>
-    ${all.legend ? `<button class="tile" id="tCont"><div class="ti">Continue · Legends</div><div class="tn">${esc(all.legend.name)} · Ch. ${all.legend.ch}</div><div class="ts">${G.D.long(all.legend.date)} · Score ${Math.round(all.legend.score)}</div></button>` : ''}
-    <button class="tile big" id="tLeg"><div class="ti">Story mode</div><div class="tn">Legends</div><div class="ts">Taylor Swift · 9 chapters, 2006–2025</div></button>
+    ${last ? `<button class="tile" id="tCont"><div class="ti">Continue · Legends</div><div class="tn">${esc(last.name)} · Ch. ${last.ch}</div><div class="ts">${G.D.long(last.date)} · Score ${Math.round(last.score)}</div></button>` : ''}
+    ${all.encore ? `<button class="tile" id="tEnc"><div class="ti">Continue · Encore</div><div class="tn">${esc(all.encore.name)}</div><div class="ts">${G.D.long(all.encore.date)} · ${G.fmtN(all.encore.fans)} fans</div></button>` : ''}
+    <button class="tile big" id="tLeg"><div class="ti">Story mode</div><div class="tn">Legends</div><div class="ts">Taylor Swift, The Weeknd, Beyoncé, Bad Bunny · ${G.LEGEND_ORDER.reduce((n, k) => n + G.LEGENDS[k].chapters.length, 0)} chapters</div></button>
     <button class="tile${un.rise ? '' : ' lock'}" id="tRise"><div class="ti">${un.rise ? 'Create your own artist' : '🔒 Finish a Legends chapter to unlock'}</div><div class="tn">Rise</div><div class="ts">${all.rise ? 'Continue ' + esc(all.rise.name) + ' · ' + G.D.long(all.rise.date) : 'From open mics to stadiums'}</div></button>
+    ${(all.hall || []).length ? `<button class="btn ghost" id="tHall" style="margin-top:4px">Hall of Legends (${all.hall.length})</button>` : ''}
     <button class="btn ghost" id="tHelp" style="margin-top:4px">How to play</button>
   </div></div>`);
   $('tHelp').onclick = () => howToPlay();
+  if ($('tHall')) $('tHall').onclick = () => {
+    const m = modal(`<h2>Hall of Legends</h2><div class="muted small" style="margin-bottom:8px">Retired careers, ranked by legacy.</div>
+      ${all.hall.map((c, i) => `<div class="card"><div class="row sb"><b>${i + 1}. ${esc(c.name)}${c.hof ? ' ★' : ''}</b><b style="color:var(--gold)">${G.fmtN(c.legacy)}</b></div><div class="muted small">${esc(c.from)} · ${c.start.slice(0, 4)}–${c.end.slice(0, 4)} · ${G.fmtN(c.fans)} fans · ${c.no1} No. 1s · ${c.awards} awards · ${G.fmtN(c.shows)} shows</div></div>`).join('')}
+      <button class="btn" id="hlOk" style="width:100%;margin-top:8px">Close</button>`);
+    $('hlOk').onclick = () => closeModal();
+  };
   if ($('tCont')) $('tCont').onclick = () => { G.load('legend'); startPlaying(); };
+  if ($('tEnc')) $('tEnc').onclick = () => { G.load('encore'); startPlaying(); };
   $('tLeg').onclick = () => legendsMenu();
   $('tRise').onclick = () => { if (!un.rise) return toast('Finish any Legends chapter to unlock Rise.', 'bad'); if (all.rise) { riseChoice(); } else creator(); };
 }
@@ -40,6 +50,7 @@ export function howToPlay() {
     <p><b>4. Go on tour.</b> In <b>Live</b>, hire a band and dancers, pick the stage, set prices and build the setlist. Rehearse before opening night.</p>
     <p><b>5. Use your phone.</b> Mail holds label, brand, TV and film offers. Social posts grow your followers, and the charts show how your songs are doing.</p>
     <p><b>6. Play.</b> <b>Play day</b> runs one day, <b>Play week</b> runs to Sunday and <b>Skip ahead</b> runs to the next deadline or story moment. Drag the artist to spin them around.</p>
+    <p><b>7. The long game.</b> Finish every chapter of a Legend to unlock <b>Encore</b>: the same career keeps going with no script. Rise and Encore careers earn achievements, a legacy score and a year-in-review each January. Big free agents can start their own label. After 15 years, a high enough legacy gets you into the Hall of Fame. When you're ready, book a farewell tour or retire from <b>You, Settings</b>, and your career joins the Hall of Legends on the title screen.</p>
     <p>Finish a chapter to get your grade. Finishing any chapter unlocks <b>Rise</b>, where you create your own artist.</p>
     </div>
     <button class="btn" id="hpOk" style="width:100%;margin-top:8px">Got it</button>`);
@@ -56,26 +67,36 @@ function riseChoice() {
   $('rNew').onclick = () => { if (confirm('Replace your Rise save?')) creator(); };
   $('rBack').onclick = titleScreen;
 }
-function legendsMenu() {
+function legendsMenu(pickId) {
   closeAll();
-  const all = G.loadAll(), un = all.unlocked || { ch: 1 };
-  const res = (all.legend && all.legend.results) || {};
+  const all = G.loadAll(), un = all.unlocked || {};
+  const lid = pickId || all.last || 'taylor', L = G.LEGENDS[lid];
+  G.setLegend(lid);
+  const save = (all.lg || {})[lid], res = (save && save.results) || {};
+  const reach = (un.lg && un.lg[lid]) || 1;
+  app.stage.setArtist(defaultLook((save && save.look) || L.looks[1]));
   el(`<div id="title"><div class="tbox">
-    <h1 style="font-size:44px"><span>LEGENDS</span>Taylor Swift</h1>
-    <div class="muted small">Real dates and milestones. Every song is a blank slot you write, record and mix yourself.</div>
-    <div class="chapters">${G.CHAPTERS.map(c => {
-      const lock = c.n > (un.ch || 1);
+    <h1 style="font-size:40px"><span>LEGENDS</span>${esc(L.name)}</h1>
+    <div class="opts" style="margin:2px 0 6px">${G.LEGEND_ORDER.map(k => `<button class="opt lgp${k === lid ? ' on' : ''}" data-k="${k}">${esc(G.LEGENDS[k].name)}${un.done && un.done[k] ? ' ★' : ''}</button>`).join('')}</div>
+    <div class="muted small">${esc(L.tagline)} · ${L.years}. Real dates and milestones. Every song is a blank slot you write, record and mix yourself.</div>
+    <div class="chapters">${L.chapters.map(c => {
+      const lock = c.n > reach;
       return `<button class="chap${lock ? ' lock' : ''}" data-n="${c.n}"><span class="num">${c.n}</span><span style="flex:1"><b>${esc(c.title)}</b><div class="muted small">${c.years}${res[c.n] ? ' · Grade ' + res[c.n].grade : ''}</div></span><span>${lock ? '🔒' : '›'}</span></button>`;
-    }).join('')}
-    ${['The Weeknd', 'Beyoncé', 'Bad Bunny'].map(n => `<div class="chap lock"><span class="num">★</span><span style="flex:1"><b>${n}</b><div class="muted small">Coming in a later update</div></span>🔒</div>`).join('')}</div>
+    }).join('')}</div>
+    ${save && save.chapterDone && save.ch >= L.chapters.length ? `<button class="tile" id="lEnc"><div class="ti">Story complete</div><div class="tn">Encore: keep the career going</div><div class="ts">Open-ended play from ${esc(L.name)}'s last chapter: your own releases, tours, festivals and legacy</div></button>` : ''}
     <button class="btn ghost" id="lBack">Back</button></div></div>`);
+  document.querySelectorAll('.lgp').forEach(b => b.onclick = () => legendsMenu(b.dataset.k));
   document.querySelectorAll('.chap[data-n]').forEach(b => b.onclick = () => {
-    const n = +b.dataset.n; if (n > (un.ch || 1)) return toast('Finish the chapter before it first.', 'bad');
-    if (all.legend && !confirm(`Start chapter ${n}? Your current Legends save will be replaced.`)) return;
-    const prev = all.legend && all.legend.ch === n - 1 && all.legend.chapterDone ? all.legend : null;
-    if (prev) { G.setState(prev); G.nextChapter(); } else G.newLegend(n);
+    const n = +b.dataset.n; if (n > reach) return toast('Finish the chapter before it first.', 'bad');
+    if (save && !confirm(`Start chapter ${n}? Your current ${L.name} save will be replaced.`)) return;
+    const prev = save && save.ch === n - 1 && save.chapterDone ? save : null;
+    if (prev) { G.setState(prev); G.nextChapter(); } else G.newLegend(n, null, lid);
     startPlaying(true);
   });
+  if ($('lEnc')) $('lEnc').onclick = () => {
+    if (all.encore && !confirm('Replace your current Encore save?')) return;
+    G.setState(save); G.startEncore(); G.save(); startPlaying(true);
+  };
   $('lBack').onclick = titleScreen;
 }
 export function startPlaying(fresh) {
@@ -293,9 +314,40 @@ export async function chapterEnd(res) {
       <div class="kv"><span>Deadlines</span><b>${res.met} of ${res.total} on time</b></div>
       ${res.projects.filter(p => p.units).map(p => `<div class="kv"><span>${esc(p.title)} first week</span><b>${G.fmtN(p.units)}${p.real ? ' vs ' + G.fmtN(p.real) : ''}</b></div>`).join('')}
       <div class="card" style="margin-top:12px;border-color:var(--gold)"><b style="color:var(--gold)">Unlocked: Rise mode</b><div class="muted small">Create your own artist from the title screen.</div></div>
-      <div class="row" style="gap:8px;margin-top:12px">${nxt ? `<button class="btn" id="ceNext" style="flex:1">Start Ch. ${nxt.n} · ${esc(nxt.title)}</button>` : ''}<button class="btn ghost" id="ceTitle">Title</button></div>`);
+      ${nxt ? '' : `<div class="card" style="margin-top:8px;border-color:var(--gold)"><b style="color:var(--gold)">Story complete</b><div class="muted small">You finished every chapter. Keep the career going in Encore: no script, your own releases and tours, festivals, awards and a legacy to build.</div></div>`}
+      <div class="row" style="gap:8px;margin-top:12px">${nxt ? `<button class="btn" id="ceNext" style="flex:1">Start Ch. ${nxt.n} · ${esc(nxt.title)}</button>` : `<button class="btn" id="ceEnc" style="flex:1">Encore: keep going</button>`}<button class="btn ghost" id="ceTitle">Title</button></div>`);
+    if ($('ceEnc')) $('ceEnc').onclick = () => { const all = G.loadAll(); if (all.encore && !confirm('Replace your current Encore save?')) return; closeModal(); G.startEncore(); G.save(); startPlaying(true); done(); };
     if ($('ceNext')) $('ceNext').onclick = () => { closeModal(); G.nextChapter(); G.save(); startPlaying(true); done(); };
     $('ceTitle').onclick = () => { closeModal(); titleScreen(); done(); };
+  });
+}
+
+export async function yearReview(y) {
+  SFX.play('fanfare');
+  await new Promise(done => {
+    modal(`<div class="muted small">Year in review</div><h2>${y.y}</h2>
+      <div class="kv"><span>Fans</span><b>${G.fmtN(y.fans)} <span class="${y.dFans >= 0 ? 'pos' : 'neg'}">(${y.dFans >= 0 ? '+' : ''}${G.fmtN(y.dFans)})</span></b></div>
+      <div class="kv"><span>Releases</span><b>${y.rel}</b></div><div class="kv"><span>Shows played</span><b>${y.shows}</b></div>
+      <div class="kv"><span>Best chart peak</span><b>${y.best ? '#' + y.best : 'None'}</b></div><div class="kv"><span>Awards won</span><b>${y.awards}</b></div>
+      <div class="kv"><span>Money</span><b class="${y.money >= 0 ? 'pos' : 'neg'}">${y.money >= 0 ? '+' : '-'}${G.fmtM(Math.abs(y.money))}</b></div>
+      <div class="kv"><span>Legacy score</span><b style="color:var(--gold)">${G.fmtN(y.legacy)}</b></div>
+      <button class="btn" id="yrOk" style="width:100%;margin-top:12px">On to ${y.y + 1}</button>`);
+    $('yrOk').onclick = () => { closeModal(); done(); };
+  });
+}
+export async function retireFlow() {
+  const S = G.state(); const c = G.retire();
+  SFX.play('fanfare');
+  await cinematic({ set: 'stadium', anim: 'cheer', kicker: G.D.fmt(S.date, { month: 'long', day: 'numeric', year: 'numeric' }), title: 'The last bow',
+    lines: [`${c.years} years. ${c.releases} releases. ${G.fmtN(c.shows)} shows.`, `${c.no1} No. 1 song${c.no1 === 1 ? '' : 's'}, ${c.awards} award${c.awards === 1 ? '' : 's'}${c.hof ? ', and a place in the Hall of Fame' : ''}.`, `${S.name} takes one last bow. Thank you, goodnight.`] });
+  await new Promise(done => {
+    modal(`<div class="muted small">Career complete</div><h2>${esc(c.name)}</h2>
+      <div class="kv"><span>Legacy score</span><b style="color:var(--gold);font-size:22px">${G.fmtN(c.legacy)}</b></div>
+      <div class="kv"><span>Years</span><b>${c.years}</b></div><div class="kv"><span>Fans</span><b>${G.fmtN(c.fans)}</b></div>
+      <div class="kv"><span>Top 10 songs</span><b>${c.top10}</b></div><div class="kv"><span>Hall of Fame</span><b>${c.hof ? 'Yes' : 'No'}</b></div>
+      <div class="muted small" style="margin-top:8px">Added to the Hall of Legends on the title screen.</div>
+      <button class="btn" id="rtOk" style="width:100%;margin-top:12px">Back to title</button>`);
+    $('rtOk').onclick = () => { closeModal(); titleScreen(); done(); };
   });
 }
 

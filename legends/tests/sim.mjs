@@ -1,8 +1,8 @@
 // Headless playthrough: auto-plans every week and answers every prompt.
 import * as G from '../js/game.js';
 globalThis.localStorage = { getItem: () => null, setItem: () => {} };
-const n = +(process.argv[2] || 1), full = process.argv[3] === 'all';
-G.newLegend(n);
+const n = +(process.argv[2] || 1), full = process.argv[3] === 'all', lid = process.argv[4] || 'taylor';
+G.newLegend(n, null, lid);
 let S = G.state(), days = 0, log = [];
 while (true) {
   if (G.D.dow(S.date) === 1 || days === 0) G.autoPlanWeek(G.D.monday(S.date));
@@ -16,7 +16,7 @@ while (true) {
     if (b.toast && (b.bad || /On time|Missed/.test(b.toast))) log.push(S.date + ' ' + b.toast);
     if (b.chapterEnd) { log.push('END ' + JSON.stringify(b.chapterEnd)); }
   }
-  if (S.chapterDone) { if (!full || S.ch >= 9) break; G.nextChapter(); S = G.state(); log.push('--- chapter ' + S.ch); }
+  if (S.chapterDone) { if (!full || S.ch >= G.CHAPTERS.length) break; G.nextChapter(); S = G.state(); log.push('--- chapter ' + S.ch); }
   if (days > 9000) break;
 }
 console.log(log.join('\n'));

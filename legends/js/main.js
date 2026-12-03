@@ -103,6 +103,8 @@ app.handleBeats = async function (beats, fast) {
     else if (b.gig) { await U2.gigEvent(b.gig); dayMs = 200; }
     else if (b.post) U2.autoPost();
     else if (b.chapterEnd) { await U2.chapterEnd(b.chapterEnd); return; }
+    else if (b.yearReview) { await U2.yearReview(b.yearReview); dayMs = 200; }
+    else if (b.farewellDone) { await U2.retireFlow(); return; }
   }
   UI.render();
   await wait(dayMs);

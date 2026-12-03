@@ -1,7 +1,6 @@
 // HUD and the right-hand panels (Option B layout).
 import * as G from './game.js';
 import { ACTS, apps } from './world.js';
-import { ERA_LOOKS } from './data.js';
 import * as SFX from './sfx.js';
 import { SKINS, HAIR_STYLES, TOPS, BOTTOMS, SHOES, HATS } from './avatar.js';
 
@@ -31,7 +30,7 @@ export function render() {
   const S = G.state(); if (!S) return;
   const y = G.D.year(S.date), ap = apps(y);
   const ch = S.mode === 'legend' ? G.CHAPTERS[S.ch - 1] : null;
-  $('chapChip').innerHTML = ch ? `Ch. ${ch.n} · <b>${esc(ch.title)}</b>` : `<b>Rise</b> · ${esc(S.name)}`;
+  $('chapChip').innerHTML = ch ? `Ch. ${ch.n} · <b>${esc(ch.title)}</b>` : `<b>${S.slot === 'encore' ? 'Encore' : 'Rise'}</b> · ${esc(S.name)}${S.hof ? ' ★' : ''}`;
   $('eraChip').innerHTML = S.mode === 'legend' ? esc(S.name) : esc(S.label ? S.label.name : 'Independent');
   $('date').textContent = G.D.long(S.date);
   const hf = S.mode === 'legend' ? G.histFans() : 0;
@@ -247,13 +246,8 @@ function pLive(body) {
   on('.sl', el => { const t = T(el.dataset.t), id = el.dataset.s; const i = t.setlist.indexOf(id); if (i >= 0) t.setlist.splice(i, 1); else if (t.setlist.length < 24) t.setlist.push(id); });
   on('.autoset', el => { const t = T(el.dataset.t); t.setlist = []; G.autoTour(t); });
   on('.ntour', el => {
-    const n = +el.dataset.n, f = G.fans(), venue = f > 5e6 ? 'stadium' : f > 4e5 ? 'arena' : 'club';
-    const cap = venue === 'stadium' ? 50000 : venue === 'arena' ? 15000 : f > 3e4 ? 2500 : 400;
-    const open = G.D.add(S.date, n > 20 ? 56 : 28);
-    const cities = (S.home ? [S.home] : []).concat(['Nashville', 'Atlanta', 'Chicago', 'New York', 'Los Angeles', 'Toronto', 'London', 'Paris', 'Berlin', 'Tokyo', 'Sydney', 'Mexico City', 'São Paulo', 'Seoul', 'Dallas', 'Seattle', 'Boston', 'Miami', 'Denver', 'Amsterdam']);
-    const t = G.createTour({ name: `${S.name} Tour ${new Date().getFullYear() % 100 + S.tours.length}`, open, end: G.D.add(open, n * 2 + 6), cities, cap, price: venue === 'stadium' ? 120 : venue === 'arena' ? 70 : 25, venue: venue === 'club' ? 'arena' : venue, rehearse: n > 20 ? 14 : 6 });
-    t.name = `${S.name}: ${['First Light', 'Big Dreams', 'Neon Nights', 'Hometown Heroes', 'Golden Hour', 'Worldwide'][S.tours.length % 6]} Tour`;
-    toast(`${t.name} booked. Opens ${G.D.fmt(open)}. Book rehearsals!`, 'good');
+    const t = G.bookRiseTour(+el.dataset.n);
+    toast(`${t.name} booked. Opens ${G.D.fmt(t.open)}. Book rehearsals!`, 'good');
   });
 }
 
@@ -261,7 +255,7 @@ function pLive(body) {
 function pCareer(body) {
   const S = G.state();
   $('pTitle').textContent = 'Career';
-  const tab = tabs([['cal', 'Calendar'], ['dl', 'Deadlines'], ['score', 'Score'], ['trophy', 'Trophies'], ['news', 'News']], 'ct');
+  const tab = tabs([['cal', 'Calendar'], ['dl', 'Deadlines'], ['score', 'Score'], ['trophy', 'Trophies'], ...(S.mode === 'rise' ? [['legacy', 'Legacy']] : []), ['news', 'News']], 'ct');
   let h = '';
   if (tab === 'cal') {
     const ch = S.mode === 'legend' ? G.CHAPTERS[S.ch - 1] : null;
@@ -282,9 +276,9 @@ function pCareer(body) {
     for (const t of S.tours) if (t.status !== 'cancelled') mine.push(`<div class="bar2" style="left:${X(t.open)}px;width:${Math.max(30, X(t.shows[t.shows.length - 1].date) - X(t.open))}px;background:rgba(94,230,160,.6)">${esc(t.name)}</div>`);
     for (const m of S.movies) mine.push(`<div class="bar2" style="left:${X(m.shoot)}px;width:30px;background:#ff9ad5">${esc(m.title)}</div>`);
     for (const d of G.deadlines()) { const st = (S.dl || {})[d.id]; dls.push(`<div class="pin" style="left:${X(d.date)}px;background:${st === 'met' ? 'var(--good)' : st === 'late' || (d.days < 0 && !d.done) ? 'var(--bad)' : 'var(--warn)'}" title="${esc(d.label)} · ${G.D.fmt(d.date)}"></div>`); }
-    h += `<div class="muted small" style="margin-bottom:8px">${ch ? 'Top: what really happened. Below: your plan and your deadlines, worked out from her real dates.' : 'Your plan for the next months.'} Scroll sideways.</div>
+    h += `<div class="muted small" style="margin-bottom:8px">${ch ? 'Top: what really happened. Below: your plan and your deadlines, worked out from the real dates.' : 'Your plan for the next months.'} Scroll sideways.</div>
       <div class="gantt"><div class="inner" style="width:${px}px">${months}<div class="nowline" style="left:${X(S.date)}px"></div>
-      ${ch ? lane('HER REAL TIMELINE', hist.join('')) : ''}${lane('YOUR PLAN', mine.join(''))}${lane('DEADLINES', dls.join(''))}</div></div>`;
+      ${ch ? lane('THE REAL TIMELINE', hist.join('')) : ''}${lane('YOUR PLAN', mine.join(''))}${lane('DEADLINES', dls.join(''))}</div></div>`;
     if (ch) h += `<div class="card" style="margin-top:10px"><h3>Real milestones</h3>${[...ch.projects.map(p => [p.release, p.title + ' release']), ...ch.tours.map(t => [t.open, t.name + ' opens']), ...ch.events.map(e => [e.date, e.title])].sort().map(([d, t]) => `<div class="kv small"><span>${esc(t)}</span><b style="color:${d < S.date ? 'var(--dim)' : 'var(--ink)'}">${G.D.fmt(d, { month: 'short', day: 'numeric', year: 'numeric' })}</b></div>`).join('')}</div>`;
   } else if (tab === 'dl') {
     for (const d of G.deadlines()) {
@@ -296,10 +290,18 @@ function pCareer(body) {
     const b = S.chScore || {};
     h += `<div class="card"><div class="row sb"><h3>Career score</h3><b style="font-size:26px">${Math.round(S.score)}</b></div>
       ${[['Deadlines met', b.deadlines], ['Releases vs history', b.releases], ['Song quality', b.quality], ['Shows', b.shows], ['Fans vs history', b.fans], ['Events & awards', b.events], ['Penalties', b.penalties]].map(([k, v]) => `<div class="kv"><span>${k}</span><b class="${(v || 0) >= 0 ? 'pos' : 'neg'}">${(v || 0) >= 0 ? '+' : ''}${Math.round(v || 0)}</b></div>`).join('')}</div>`;
-    if (S.mode === 'legend') h += `<div class="card"><h3>You vs history</h3><div class="kv"><span>Your fans</span><b>${G.fmtN(G.fans())}</b></div><div class="kv"><span>Her fans on this date (est.)</span><b>${G.fmtN(G.histFans())}</b></div><div class="kv"><span>Ratio</span><b>${Math.round(S.fanMult * 100)}%</b></div></div>`;
+    if (S.mode === 'legend') h += `<div class="card"><h3>You vs history</h3><div class="kv"><span>Your fans</span><b>${G.fmtN(G.fans())}</b></div><div class="kv"><span>Real fans on this date (est.)</span><b>${G.fmtN(G.histFans())}</b></div><div class="kv"><span>Ratio</span><b>${Math.round(S.fanMult * 100)}%</b></div></div>`;
     if (S.results) h += `<div class="card"><h3>Chapter grades</h3>${Object.values(S.results).map(r => `<div class="kv"><span>Ch. ${r.ch} · ${esc(r.title)}</span><b style="color:var(--gold)">${r.grade}</b></div>`).join('')}</div>`;
   } else if (tab === 'trophy') {
     h += S.trophies.length ? S.trophies.map(t => `<div class="card row"><span style="font-size:28px">🏆</span><div><b>${esc(t.name)}</b><div class="muted small">${esc(t.show)} · ${G.D.fmt(t.date, { month: 'short', year: 'numeric' })}</div></div></div>`).join('') : '<div class="card muted">No trophies yet.</div>';
+  } else if (tab === 'legacy') {
+    const yrs = G.careerYears(), got = S.ach || {};
+    h += `<div class="card"><div class="row sb"><h3>Legacy</h3><b style="font-size:26px;color:var(--gold)">${G.fmtN(S.legacy || G.legacyScore())}</b></div>
+      <div class="muted small">${S.hof ? 'Hall of Famer since ' + G.D.fmt(S.hof, { month: 'short', year: 'numeric' }) : `Hall of Fame: ${G.fmtN(G.HOF_LEGACY)} legacy and ${G.HOF_YEARS} years in. You're ${Math.floor(yrs)} years in.`}</div>
+      ${S.hof ? '' : `<div class="prog"><i style="width:${Math.min(1, (S.legacy || 0) / G.HOF_LEGACY) * 100}%"></i></div>`}
+      <div class="kv"><span>Career</span><b>${yrs.toFixed(1)} years</b></div><div class="kv"><span>Label</span><b>${esc(S.ownLabel ? S.ownLabel.name + ' (yours)' : S.label ? S.label.name : 'Free agent')}</b></div></div>`;
+    h += `<div class="card"><h3>Achievements · ${Object.keys(got).length} of ${G.ACHIEVEMENTS.length}</h3>${G.ACHIEVEMENTS.map(([id, n, d]) => `<div class="kv small" style="opacity:${got[id] ? 1 : .45}"><span>${got[id] ? '★' : '☆'} <b>${esc(n)}</b> · ${esc(d)}</span><b class="muted">${got[id] ? G.D.fmt(got[id], { month: 'short', year: 'numeric' }) : ''}</b></div>`).join('')}</div>`;
+    if ((S.years || []).length) h += `<div class="card"><h3>Year by year</h3>${S.years.slice().reverse().map(y => `<div class="kv small"><span><b>${y.y}</b> · ${y.rel} release${y.rel === 1 ? '' : 's'} · ${y.shows} shows${y.best ? ' · best #' + y.best : ''}${y.awards ? ' · ' + y.awards + ' awards' : ''}</span><b class="${y.dFans >= 0 ? 'pos' : 'neg'}">${y.dFans >= 0 ? '+' : ''}${G.fmtN(y.dFans)} fans</b></div>`).join('')}</div>`;
   } else {
     h += S.news.map(n => `<div class="kv small"><span>${esc(n.t)}</span><b class="muted">${G.D.fmt(n.d)}</b></div>`).join('');
   }
@@ -319,7 +321,7 @@ function pYou(body) {
     const row = (lbl, key, list) => `<div class="lbl muted small" style="margin-top:8px">${lbl}</div><div class="opts">${list.map(v => `<button class="opt lk${L[key] === v ? ' on' : ''}" data-k="${key}" data-v="${v}">${v}</button>`).join('')}</div>`;
     const cols = ['#ffffff', '#1a1a1a', '#e84a5f', '#ff8a3a', '#f2c14a', '#5ee6a0', '#4ab6ff', '#7a5aff', '#ff7aa2', '#c8a8f0', '#8a5a34', '#e8c46a'];
     const cRow = (lbl, key, list = cols) => `<div class="lbl muted small" style="margin-top:8px">${lbl}</div><div class="row" style="flex-wrap:wrap;gap:6px">${list.map(c => `<button class="sw lc${L[key] === c ? ' on' : ''}" data-k="${key}" data-v="${c}" style="background:${c}"></button>`).join('')}</div>`;
-    if (S.mode === 'legend') h += `<div class="card"><b>Era looks</b><div class="opts" style="margin-top:6px">${Object.keys(ERA_LOOKS).filter(n => +n <= S.ch).map(n => `<button class="opt era" data-n="${n}">${esc(G.CHAPTERS[n - 1].title)}</button>`).join('')}</div></div>`;
+    if (S.mode === 'legend') h += `<div class="card"><b>Era looks</b><div class="opts" style="margin-top:6px">${Object.keys(G.legend().looks).filter(n => +n <= S.ch).map(n => `<button class="opt era" data-n="${n}">${esc(G.CHAPTERS[n - 1].title)}</button>`).join('')}</div></div>`;
     h += `<div class="card">${row('Hair', 'hair', HAIR_STYLES)}${cRow('Hair color', 'hairCol', ['#1a1410', '#3a2618', '#7a3b1b', '#a06a3a', '#e8c46a', '#f0e0b0', '#c8c0b0', '#e84a5f', '#7a5aff', '#4ab6ff'])}
       ${row('Top', 'top', TOPS)}${cRow('Top color', 'topCol')}${row('Finish', 'topFin', ['gloss', 'satin', 'matte', 'sequin', 'leather'])}
       ${row('Bottom', 'bottom', BOTTOMS)}${cRow('Bottom color', 'botCol')}${row('Shoes', 'shoes', SHOES)}${cRow('Shoe color', 'shoeCol')}${row('Hat', 'hat', HATS)}
@@ -329,14 +331,16 @@ function pYou(body) {
       <div class="kv"><span>Sound effects</span><span><button class="btn ${SFX.soundOn() ? '' : 'ghost'} small" id="sSnd">${SFX.soundOn() ? 'On' : 'Off'}</button></span></div>
       <div class="kv"><span>Play speed</span><span>${[1, 2, 3].map(v => `<button class="btn ${S.settings.speed === v ? '' : 'ghost'} small spd" data-v="${v}">${v}x</button>`).join(' ')}</span></div></div>
       <div class="card"><button class="btn ghost" id="sHelp" style="width:100%;margin-bottom:8px">How to play</button><button class="btn ghost" id="sSave" style="width:100%">Save</button><button class="btn ghost" id="sTitle" style="width:100%;margin-top:8px">Save & back to title</button>
-      ${S.mode === 'legend' ? `<button class="btn red" id="sRestart" style="width:100%;margin-top:8px">Restart this chapter</button>` : ''}</div>`;
+      ${S.mode === 'legend' ? `<button class="btn red" id="sRestart" style="width:100%;margin-top:8px">Restart this chapter</button>` : ''}</div>
+      ${S.mode === 'rise' ? `<div class="card"><h3>The end of the road</h3><div class="muted small" style="margin-bottom:8px">Go out with a farewell tour (retire when it ends), or retire now. Your career goes into the Hall of Legends on the title screen.</div>
+        <button class="btn ghost" id="sFare" style="width:100%" ${S.farewell ? 'disabled' : ''}>${S.farewell ? 'Farewell tour booked' : 'Book a farewell tour'}</button><button class="btn red" id="sRetire" style="width:100%;margin-top:8px">Retire now</button></div>` : ''}`;
   }
   body.innerHTML = h;
   const relook = () => app.applyLook();
   on('.lk', el => { L[el.dataset.k] = el.dataset.v; relook(); });
   on('.lc', el => { L[el.dataset.k] = el.dataset.v; relook(); });
   on('.lt', el => { L[el.dataset.k] = !L[el.dataset.k]; relook(); });
-  on('.era', el => { S.look = Object.assign({}, ERA_LOOKS[el.dataset.n]); relook(); });
+  on('.era', el => { S.look = Object.assign({}, G.legend().looks[el.dataset.n]); relook(); });
   on('.spd', el => { S.settings.speed = +el.dataset.v; });
   if ($('sSnd')) $('sSnd').onclick = () => { SFX.setSound(!SFX.soundOn()); render(); };
   if ($('sMini')) {
@@ -344,6 +348,8 @@ function pYou(body) {
     $('sSave').onclick = () => { G.save(); toast('Saved.', 'good'); };
     $('sTitle').onclick = () => { G.save(); closePanel(); app.U2.titleScreen(); };
     $('sHelp').onclick = () => app.U2.howToPlay();
+    if ($('sFare')) $('sFare').onclick = () => { if (S.tours.some(t => t.status !== 'done' && t.status !== 'cancelled')) return toast('Finish your current tour first.', 'bad'); if (!confirm('Book a farewell tour? You retire when it ends.')) return; const t = G.farewell(); toast(`${t.name} opens ${G.D.fmt(t.open)}.`, 'good'); render(); };
+    if ($('sRetire')) $('sRetire').onclick = () => { if (confirm('Retire now? This ends this career for good.')) { closePanel(); app.U2.retireFlow(); } };
     if ($('sRestart')) $('sRestart').onclick = () => { if (confirm('Restart this chapter from the beginning?')) { const s = G.state(); G.newLegend(s.ch); closePanel(); app.applyLook(); render(); app.idleScene(); } };
   }
 }

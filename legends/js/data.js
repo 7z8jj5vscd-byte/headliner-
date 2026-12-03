@@ -30,6 +30,12 @@ export const PEOPLE = {
   exec: { name: 'Label executive', role: 'A&R', look: { hair: 'ponytail', hairCol: '#1a1410', skin: '#c98e66', top: 'suit', topCol: '#2a2a34', bottom: 'slacks', botCol: '#2a2a34', botFin: 'matte', shoes: 'heels', shoeCol: '#1a1a1a' } },
   manager: { name: 'Your manager', role: 'Manager', look: { body: 'm', hair: 'short', hairCol: '#3a2a1a', skin: '#8a5536', top: 'suit', topCol: '#3a4a6a', bottom: 'slacks', botCol: '#3a4a6a', botFin: 'matte', shoes: 'boots', shoeCol: '#1a1a1a' } },
   director: { name: 'Director', role: 'Film director', look: { body: 'm', hair: 'short', hairCol: '#888', skin: '#e5b08e', top: 'jacket', topCol: '#5a4a3a', topFin: 'leather', bottom: 'jeans', shoes: 'boots', hat: 'cap', hatCol: '#1a1a1a' } },
+  drake: { name: 'Drake', role: 'Rapper', look: { body: 'm', hair: 'buzz', hairCol: '#1a1410', skin: '#b07a52', top: 'hoodie', topCol: '#1a1a1a', bottom: 'jeans', botCol: '#1a1a22', shoes: 'sneakers', shoeCol: '#f0f0f0' } },
+  jay: { name: 'Jay-Z', role: 'Rapper', look: { body: 'm', hair: 'buzz', hairCol: '#1a1410', skin: '#6a3f28', top: 'suit', topCol: '#1a1a1a', bottom: 'slacks', botCol: '#1a1a1a', botFin: 'matte', shoes: 'boots', shoeCol: '#1a1a1a', glasses: true } },
+  kelly: { name: 'Kelly Rowland', role: 'Bandmate', look: { hair: 'long', hairCol: '#1a1410', skin: '#7a4a30', top: 'dress', topCol: '#c8a050', topFin: 'satin', shoes: 'heels', shoeCol: '#c8a050' } },
+  luian: { name: 'DJ Luian', role: 'Producer and label head', look: { body: 'm', hair: 'short', hairCol: '#1a1410', skin: '#c98e66', top: 'tee', topCol: '#1a1a1a', bottom: 'jeans', shoes: 'sneakers', hat: 'cap', hatCol: '#1a1a1a' } },
+  cardi: { name: 'Cardi B', role: 'Rapper', look: { hair: 'long', hairCol: '#e84a5f', skin: '#a8704b', top: 'bodysuit', topCol: '#e84a5f', topFin: 'sequin', bottom: 'none', shoes: 'heels', shoeCol: '#e84a5f' } },
+  balvin: { name: 'J Balvin', role: 'Reggaeton star', look: { body: 'm', hair: 'short', hairCol: '#7aff9a', skin: '#e5b08e', top: 'hoodie', topCol: '#f2c14a', bottom: 'baggy', botCol: '#7a5aff', shoes: 'sneakers', shoeCol: '#fff' } },
   fan: { name: 'Fan', role: 'Fan', look: { hair: 'ponytail', hairCol: '#7a3b1b', skin: '#e5b08e', top: 'tee', topCol: '#ff7aa2', bottom: 'jeans', shoes: 'sneakers' } },
 };
 
