@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="Legends">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&display=swap" rel="stylesheet">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","./js/avatar.js":"./js/avatar.js?v=1.6.1","./js/chapters.js":"./js/chapters.js?v=1.6.1","./js/chapters2.js":"./js/chapters2.js?v=1.6.1","./js/data.js":"./js/data.js?v=1.6.1","./js/game.js":"./js/game.js?v=1.6.1","./js/legends.js":"./js/legends.js?v=1.6.1","./js/lg_adele.js":"./js/lg_adele.js?v=1.6.1","./js/lg_ariana.js":"./js/lg_ariana.js?v=1.6.1","./js/lg_badbunny.js":"./js/lg_badbunny.js?v=1.6.1","./js/lg_beyonce.js":"./js/lg_beyonce.js?v=1.6.1","./js/lg_doja.js":"./js/lg_doja.js?v=1.6.1","./js/lg_dolly.js":"./js/lg_dolly.js?v=1.6.1","./js/lg_drake.js":"./js/lg_drake.js?v=1.6.1","./js/lg_kendrick.js":"./js/lg_kendrick.js?v=1.6.1","./js/lg_mj.js":"./js/lg_mj.js?v=1.6.1","./js/lg_weeknd.js":"./js/lg_weeknd.js?v=1.6.1","./js/main.js":"./js/main.js?v=1.6.1","./js/sfx.js":"./js/sfx.js?v=1.6.1","./js/stage.js":"./js/stage.js?v=1.6.1","./js/ui.js":"./js/ui.js?v=1.6.1","./js/ui2.js":"./js/ui2.js?v=1.6.1","./js/version.js":"./js/version.js?v=1.6.1","./js/world.js":"./js/world.js?v=1.6.1"}}</script>
 <style>
 :root{--ice:#8fd8ff;--ice2:#4ab6ff;--ink:#f4f7fb;--dim:#a9b6c8;--glass:rgba(12,16,26,.62);--glass2:rgba(22,28,42,.82);--line:rgba(160,200,255,.16);
  --good:#5ee6a0;--bad:#ff6a7a;--warn:#ffc44d;--gold:#f3c64f;--r:18px;--font:'Outfit',system-ui,-apple-system,Segoe UI,sans-serif}
@@ -232,6 +232,27 @@ body[data-era="60s"] #cine::after,body[data-era="70s"] #cine::after{content:'';p
  #dl{max-width:100%}
 }
 @media (max-height:500px){ .tile .ts{display:none} .tile{padding:10px 12px} #date{font-size:22px} }
+/* Phones held sideways: a compact 3x2 menu and one row of stats, so nothing is cut off or wraps. */
+@media (orientation:landscape) and (max-height:500px){
+ #side{width:46%;gap:8px;top:auto}
+ #side.open{top:max(12px,env(safe-area-inset-top))}
+ #menu{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:52px;gap:8px;flex:none}
+ #side.open #menu{flex:1}
+ .tile{padding:6px 12px;border-radius:14px;justify-content:center}
+ .tile .ti{display:none}
+ .tile.big{grid-column:auto}
+ .tile .tn,.tile.big .tn{font-size:18px}
+ .tile .badge{top:50%;right:10px;transform:translateY(-50%)}
+ #playRow{gap:8px}
+ #playRow .btn{padding:11px 6px;font-size:14px;white-space:nowrap}
+ #top{right:calc(46% + 24px)}
+ #stats{flex-wrap:nowrap;overflow:hidden}
+ #stats .stat:nth-child(n+4){display:none}
+ .stat{padding:4px 9px}.stat b{font-size:14px}
+ #date{font-size:20px}
+ #bottom{right:calc(46% + 24px)}
+ #ticker{display:none}
+}
 #loading{position:fixed;inset:0;z-index:100;background:#07090f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;font-weight:800;transition:opacity .6s}
 #loading .spin{width:42px;height:42px;border-radius:50%;border:4px solid rgba(143,216,255,.2);border-top-color:var(--ice);animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
@@ -257,6 +278,6 @@ body[data-era="60s"] #cine::after,body[data-era="70s"] #cine::after{content:'';p
   </div>
 </div>
 <div id="toasts"></div>
-<script type="module" src="js/main.js"></script>
+<script type="module" src="js/main.js?v=1.6.1"></script>
 </body>
 </html>

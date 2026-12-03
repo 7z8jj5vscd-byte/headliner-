@@ -1,8 +1,9 @@
 // The game's version. Bump VERSION, add a line to NOTES and update version.json together;
 // tests/version.mjs checks that they match. The running game compares itself with version.json
 // on the server to tell players when a newer version is out.
-export const VERSION = '1.6.0';
+export const VERSION = '1.6.1';
 export const NOTES = [
+  ['1.6.1', 'Dec 3, 2026', ['Phones always load the newest game files instead of a saved old copy', 'Tidier layout when you hold your phone sideways']],
   ['1.6.0', 'Dec 3, 2026', ['Version number on the title screen and in Settings', 'A note when a new version is out, and a "What\'s new" list after you update']],
   ['1.5.0', 'Dec 3, 2026', ['Cleaner phone layout: a compact menu that no longer overlaps', 'In-game pop-ups for retiring, restarting, replacing saves and renaming songs']],
   ['1.4.0', 'Dec 3, 2026', ['New app icon and logo with all 11 Legends', 'TV studios that match the decade: 70s wood panels, 80s neon', 'A cow costume for the viral-video scene']],
