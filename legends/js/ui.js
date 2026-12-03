@@ -1,0 +1,341 @@
+// HUD and the right-hand panels (Option B layout).
+import * as G from './game.js';
+import { ACTS, apps } from './world.js';
+import { ERA_LOOKS } from './data.js';
+import { SKINS, HAIR_STYLES, TOPS, BOTTOMS, SHOES, HATS } from './avatar.js';
+
+const $ = id => document.getElementById(id);
+export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let app, panel = null, panelState = {};
+export function init(a) { app = a; }
+
+export function toast(msg, kind = '') {
+  const t = document.createElement('div'); t.className = 'toast ' + kind; t.textContent = msg;
+  $('toasts').appendChild(t); setTimeout(() => { t.style.transition = 'opacity .4s'; t.style.opacity = 0; setTimeout(() => t.remove(), 400); }, 3200);
+  while ($('toasts').children.length > 4) $('toasts').firstChild.remove();
+}
+let nowLabel = '';
+export function setNow(label, text) {
+  if (label !== null) nowLabel = label;
+  $('now').innerHTML = `<div class="k">${esc(nowLabel)}</div><div>${esc(text || ACTS[(G.state() && G.dayInfo().act)]?.desc || '')}</div>`;
+}
+export function showHUD(on) { $('hud').classList.toggle('hidden', !on); }
+
+// ---------- HUD ----------
+export function render() {
+  const S = G.state(); if (!S) return;
+  const y = G.D.year(S.date), ap = apps(y);
+  const ch = S.mode === 'legend' ? G.CHAPTERS[S.ch - 1] : null;
+  $('chapChip').innerHTML = ch ? `Ch. ${ch.n} · <b>${esc(ch.title)}</b>` : `<b>Rise</b> · ${esc(S.name)}`;
+  $('eraChip').innerHTML = S.mode === 'legend' ? esc(S.name) : esc(S.label ? S.label.name : 'Independent');
+  $('date').textContent = G.D.long(S.date);
+  const hf = S.mode === 'legend' ? G.histFans() : 0;
+  $('stats').innerHTML = [
+    ['Fans', G.fmtN(G.fans()) + (S.mode === 'legend' ? ` <span class="small" style="color:${S.fanMult >= 1 ? 'var(--good)' : 'var(--bad)'}">${Math.round(S.fanMult * 100)}%</span>` : '')],
+    ['Money', G.fmtM(S.money)],
+    ['Score', Math.round(S.score)],
+    ['Energy', `${Math.round(S.energy)}<div class="bar"><i style="width:${S.energy}%;background:${S.energy < 30 ? 'var(--bad)' : 'var(--ice)'}"></i></div>`],
+    ['Hype', `${Math.round(S.hype)}<div class="bar"><i style="width:${S.hype}%;background:var(--gold)"></i></div>`],
+  ].map(([k, v]) => `<div class="stat">${k}<b>${v}</b></div>`).join('');
+  const d = G.nextDeadline();
+  const dl = $('dl');
+  if (d) {
+    const late = d.days < 0, b = G.behind(d);
+    const cls = late || (b && b > d.days) ? 'red' : d.days < 14 && !d.done ? 'amber' : '';
+    dl.className = 'chip ' + cls;
+    dl.innerHTML = `<div><div class="t">${late ? 'Late' : 'Next deadline'} · ${G.D.fmt(d.date)} · ${late ? -d.days + ' days late' : d.days + ' days'}</div><b>${esc(d.label)}</b> <span class="muted">· ${esc(d.prog)}${d.done ? ' ✓' : ''}${b && !d.done ? ` · ~${b} work days needed` : ''}</span></div>`;
+    dl.onclick = () => openPanel(d.kind === 'masters' || d.kind === 'single' ? 'studio' : d.kind === 'rehearse' || d.kind === 'tourplan' ? 'live' : 'career');
+  } else { dl.className = 'chip'; dl.innerHTML = '<b>No deadlines right now</b>'; dl.onclick = null; }
+  // ticker
+  const tk = S.news.slice(0, 6).map(n => `<em>${G.D.fmt(n.d)}</em>${esc(n.t)}`).join('');
+  if ($('tickText').dataset.k !== tk) { $('tickText').innerHTML = tk || '<em>NEWS</em>Your story starts here'; $('tickText').dataset.k = tk; }
+  if (!$('now').textContent.trim()) setNow(G.dayInfo().label, '');
+  renderMenu();
+  if (panel) renderPanel();
+}
+function renderMenu() {
+  const S = G.state(), y = G.D.year(S.date);
+  const unread = S.mail.filter(m => !m.read).length;
+  const op = G.openProjects()[0], pr = op && G.projProgress(op);
+  const t = G.nextTour();
+  const wkIdx = (G.D.dow(S.date) + 6) % 7;
+  const today = G.dayInfo();
+  if (!panel) {
+    $('menu').innerHTML = [
+      tile('week', 'This week', 'Week', `${today.fixed ? '★ ' : ''}Today: ${esc(today.label)}`, true),
+      tile('studio', 'Write · record · mix', 'Studio', op ? `${esc(op.title)}: ${pr.w}/${pr.n} written, ${pr.m} mixed` : 'No open projects'),
+      tile('live', 'Tours & shows', 'Live', t ? `${esc(t.name)} · ${G.D.fmt(t.open)}` : 'No tour booked'),
+      tile('career', 'Calendar & score', 'Career', `Score ${Math.round(S.score)}${S.trophies.length ? ' · ' + S.trophies.length + ' 🏆' : ''}`),
+      tile('phone', apps(y).phone === 'flip' ? 'Flip phone' : 'Phone', 'Phone', `${unread ? unread + ' unread · ' : ''}${apps(y).social}, Mail, ${apps(y).stream}`, false, unread),
+      tile('you', 'Skills & look', 'You', `Write ${Math.round(S.skills.write)} · Vocals ${Math.round(S.skills.vocal)}`),
+    ].join('');
+    $('menu').querySelectorAll('.tile').forEach(el => el.onclick = () => el.dataset.p === 'phone' ? app.U2.openPhone() : openPanel(el.dataset.p));
+  }
+  $('playRow').innerHTML = app.busy
+    ? `<button class="btn red" id="bStop">■ Stop</button>`
+    : `<button class="btn ghost" id="bDay">Play day</button><button class="btn" id="bWeek">▶ Play week</button><button class="btn ghost" id="bDl" title="Auto-plan and fast-forward to the next deadline or event">⏩ Skip ahead</button>`;
+  if (app.busy) $('bStop').onclick = () => app.stop();
+  else { $('bDay').onclick = () => { closePanel(); app.play('day'); }; $('bWeek').onclick = () => { closePanel(); app.play('week'); }; $('bDl').onclick = () => { closePanel(); app.play('deadline'); }; }
+}
+const tile = (p, ti, tn, ts, big, badge) => `<button class="tile${big ? ' big' : ''}" data-p="${p}">${badge ? `<span class="badge">${badge}</span>` : ''}<div class="ti">${ti}</div><div class="tn">${tn}</div><div class="ts">${ts}</div></button>`;
+
+// ---------- panels ----------
+export function openPanel(name, st = {}) {
+  panel = name; panelState = st;
+  $('menu').innerHTML = '<div id="panel"><header><button class="back" id="pBack">‹</button><h2 id="pTitle"></h2><span id="pExtra"></span></header><div class="tabs" id="pTabs"></div><div class="body" id="pBody"></div></div>';
+  $('menu').style.display = 'block'; $('menu').style.position = 'relative';
+  $('pBack').onclick = closePanel;
+  renderPanel();
+}
+export function closePanel() { panel = null; $('menu').style.display = ''; $('menu').style.position = ''; renderMenu(); }
+function tabs(list, key) {
+  if (!panelState[key]) panelState[key] = list[0][0];
+  $('pTabs').innerHTML = list.map(([k, n]) => `<button class="tab${panelState[key] === k ? ' on' : ''}" data-k="${k}">${n}</button>`).join('');
+  $('pTabs').querySelectorAll('.tab').forEach(b => b.onclick = () => { panelState[key] = b.dataset.k; renderPanel(); });
+  return panelState[key];
+}
+function renderPanel() {
+  const body = $('pBody'); if (!body) return;
+  const keep = body.scrollTop;
+  $('pTabs').innerHTML = ''; $('pExtra').innerHTML = '';
+  ({ week: pWeek, studio: pStudio, live: pLive, career: pCareer, you: pYou }[panel] || (() => { }))(body);
+  body.scrollTop = keep;
+}
+const on = (sel, fn) => document.querySelectorAll(sel).forEach(el => el.onclick = e => { e.stopPropagation(); fn(el, e); render(); });
+
+// Week planner
+function pWeek(body) {
+  const S = G.state();
+  $('pTitle').textContent = 'Week planner';
+  const base = G.D.monday(S.date), off = panelState.off || 0, mon = G.D.add(base, off * 7);
+  $('pExtra').innerHTML = `<button class="btn ghost small" id="wPrev">‹</button> <button class="btn ghost small" id="wNext">›</button>`;
+  const sel = panelState.sel || S.date;
+  let h = `<div class="muted" style="margin-bottom:8px">Week of ${G.D.fmt(mon, { month: 'long', day: 'numeric', year: 'numeric' })}. Tap a day, then pick what you do. Starred days are fixed by your calendar.</div><div class="week">`;
+  for (let i = 0; i < 7; i++) {
+    const d = G.D.add(mon, i), f = G.fixedFor(d), p = G.planned(d), A = f ? null : ACTS[p || 'rest'];
+    const past = d < S.date;
+    h += `<button class="day${f ? ' fixed' : ''}${d === S.date ? ' today' : ''}${past ? ' past' : ''}${d === sel ? ' on' : ''}" data-d="${d}" style="${d === sel ? 'border-color:var(--ice)' : ''}">
+      <span class="dn">${['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'][i]}</span><span class="dd">${+d.slice(8)}</span>
+      <span class="ic">${f ? '★' : A.icon}</span><span class="an">${esc(f ? f.label : p ? A.name : 'Rest')}</span></button>`;
+  }
+  h += '</div>';
+  const f = G.fixedFor(sel);
+  if (sel < S.date) h += `<div class="card muted" style="margin-top:10px">That day has passed.</div>`;
+  else if (f) h += `<div class="card" style="margin-top:10px"><h3>★ ${esc(f.label)}</h3><div class="muted">This day is fixed. It happens on its real date.</div></div>`;
+  else {
+    const cur = G.planned(sel) || 'rest';
+    h += `<div class="acts">` + Object.entries(ACTS).filter(([k]) => S.mode === 'rise' || k !== 'gig' || true).map(([k, a]) =>
+      `<button class="act${cur === k ? ' on' : ''}" data-a="${k}"><span class="ic">${a.icon}</span><b>${a.name}</b><span>${a.desc}${a.cost ? ' · ' + G.fmtM(a.cost) : ''} · ${a.energy > 0 ? '+' : ''}${a.energy} energy</span></button>`).join('') + '</div>';
+  }
+  h += `<div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap"><button class="btn small" id="wAuto">Auto-plan this week</button><button class="btn ghost small" id="wCopy">Copy to next week</button><button class="btn ghost small" id="wClear">Clear</button></div>`;
+  // energy forecast
+  let e = S.energy, fc = [];
+  for (let i = 0; i < 7; i++) { const d = G.D.add(mon, i); if (d < S.date) continue; const fx = G.fixedFor(d); const a = fx ? null : ACTS[G.planned(d) || 'rest']; e = Math.max(0, Math.min(100, e + (a ? a.energy : -20) + 7)); fc.push(e); }
+  if (fc.length) h += `<div class="muted small" style="margin-top:10px">Energy forecast: ${fc.map(x => `<b style="color:${x < 25 ? 'var(--bad)' : 'var(--ink)'}">${Math.round(x)}</b>`).join(' → ')}${Math.min(...fc) < 20 ? ' · <span style="color:var(--bad)">add a rest day</span>' : ''}</div>`;
+  body.innerHTML = h;
+  on('.day', el => { panelState.sel = el.dataset.d; });
+  on('.act', el => { if (sel >= S.date && !G.fixedFor(sel)) { G.setPlan(sel, el.dataset.a); const nx = G.D.add(sel, 1); if (nx < G.D.add(mon, 7)) panelState.sel = nx; } });
+  $('wAuto').onclick = () => { G.autoPlanWeek(mon); render(); };
+  $('wClear').onclick = () => { for (let i = 0; i < 7; i++) G.setPlan(G.D.add(mon, i), null); render(); };
+  $('wCopy').onclick = () => { for (let i = 0; i < 7; i++) { const d = G.D.add(mon, i), n = G.D.add(d, 7); if (!G.fixedFor(n) && G.planned(d)) G.setPlan(n, G.planned(d)); } panelState.off = off + 1; render(); };
+  $('wPrev').onclick = () => { panelState.off = Math.max(0, off - 1); panelState.sel = G.D.add(base, panelState.off * 7); render(); };
+  $('wNext').onclick = () => { panelState.off = off + 1; panelState.sel = G.D.add(base, panelState.off * 7); render(); };
+}
+
+// Studio
+function pStudio(body) {
+  const S = G.state();
+  $('pTitle').textContent = 'Studio';
+  const tab = tabs([['proj', 'Projects'], ['cat', 'Catalog'], ...(S.mode === 'rise' ? [['new', 'New release']] : [])], 'st');
+  let h = '';
+  if (tab === 'proj') {
+    const ps = S.projects.filter(p => p.status === 'open' && (!p.surprise || S.date >= p.surprise));
+    if (!ps.length) h += `<div class="card muted">No open projects. ${S.mode === 'rise' ? 'Start one in New release.' : 'Your next deadlines will show up here.'}</div>`;
+    const rule = S.mode === 'legend' && G.CHAPTERS[S.ch - 1].rule;
+    if (rule) h += `<div class="card" style="border-color:rgba(243,198,79,.5)"><b style="color:var(--gold)">Era rule</b> <span class="muted">${esc(rule.text)}</span></div>`;
+    for (const p of ps) {
+      const pr = G.projProgress(p), dl = G.deadlines().find(d => d.id === 'm_' + p.id), b = G.behind(dl || { kind: '' }), days = G.D.diff(S.date, p.due);
+      const prod = G.producerFor(p);
+      h += `<div class="card"><div class="row sb"><h3>${esc(p.title)}</h3><span class="pill ${days < 0 ? 'bad' : b > days ? 'warn' : 'ice'}">${p.type === 'rerecord' ? 'Re-record' : p.type.toUpperCase()}</span></div>
+        <div class="muted small">Masters due <b>${G.D.fmt(p.due)}</b> (${days >= 0 ? days + ' days' : -days + ' days late'}) · Release <b>${G.D.fmt(p.release)}</b>${p.real ? ` · Real first week: ${G.fmtN(p.real)}` : ''}</div>
+        <div class="prog three"><i><b style="width:${pr.w / pr.n * 100}%"></b></i><i><b style="width:${pr.r / pr.n * 100}%;background:#b07cff"></b></i><i><b style="width:${pr.m / pr.n * 100}%;background:var(--good)"></b></i></div>
+        <div class="row sb small muted"><span>Written ${pr.w}/${pr.n}</span><span>Recorded ${pr.r}/${pr.n}</span><span>Mixed ${pr.m}/${pr.n}</span><span>Avg quality <b style="color:var(--ink)">${Math.round(pr.q)}</b></span></div>
+        ${b ? `<div class="small" style="margin-top:6px;color:${b > days ? 'var(--bad)' : 'var(--dim)'}">About ${b} studio days of work left${b > days ? ' — you will miss this unless you change something.' : '.'}</div>` : ''}
+        <div class="lbl muted small" style="margin-top:8px">Producer</div>
+        <div class="opts">${G.availableProducers().map(x => `<button class="opt prod${p.producer === x.id ? ' on' : ''}" data-p="${p.id}" data-x="${x.id}">${esc(x.name)}<small>${x.cost ? G.fmtM(x.cost * (S.mode === 'legend' ? 1 + (S.ch - 1) * .5 : 1)) + ' · ' : ''}+${x.q} mix quality · ${x.speed}x speed</small></button>`).join('')}</div>
+        <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap">
+          <button class="btn ghost small focus" data-p="${p.id}">${S.focus === p.id ? '★ Focused' : 'Focus this project'}</button>
+          ${b > days && pr.n - p.cut > Math.ceil(p.songsN * .7) ? `<button class="btn ghost small cut" data-p="${p.id}">Cut 1 song (−quality)</button>` : ''}
+          ${S.mode === 'legend' && days < 21 && b > days ? `<button class="btn ghost small push" data-p="${p.id}">Ask to push release 2 weeks (−60, −6% fans)</button>` : ''}
+        </div>
+        <details style="margin-top:8px"><summary class="muted small">Songs</summary>${G.projSongs(p).filter(s => !s.cut).map(songRow).join('')}</details></div>`;
+    }
+  } else if (tab === 'cat') {
+    const rel = S.songs.filter(s => s.released).sort((a, b) => (b.relDate || '').localeCompare(a.relDate || ''));
+    const done = S.projects.filter(p => p.status === 'released');
+    h += done.map(p => `<div class="card"><div class="row sb"><h3>${esc(p.title)}</h3><span class="pill good">${p.rating}/100</span></div><div class="muted small">Released ${G.D.fmt(p.relDate, { month: 'short', day: 'numeric', year: 'numeric' })} · First week ${G.fmtN(p.firstWeek)}${p.real ? ` vs real ${G.fmtN(p.real)}` : ''}</div></div>`).join('');
+    h += `<div class="card"><h3>Released songs (${rel.length})</h3>${rel.map(s => `<div class="song"><span class="ttl">${esc(s.title)}${s.single ? ' <span class="pill ice">single</span>' : ''}</span><span class="muted small">${G.fmtN(s.plays)} plays${s.peak ? ' · peak #' + s.peak : ''}</span><span class="q">${s.q}</span></div>`).join('') || '<div class="muted">Nothing out yet.</div>'}</div>`;
+  } else if (tab === 'new') {
+    const ty = panelState.nty || 'single';
+    h += `<div class="card"><h3>Plan a release</h3><div class="muted small">You set the date. The masters deadline is two weeks before it.</div>
+      <div class="lbl muted small" style="margin-top:8px">Type</div><div class="opts">${[['single', 'Single · 1 song'], ['ep', 'EP · 5 songs'], ['album', 'Album · 10 songs']].map(([k, n]) => `<button class="opt nty${ty === k ? ' on' : ''}" data-k="${k}">${n}</button>`).join('')}</div>
+      <div class="lbl muted small" style="margin-top:8px">Title</div><input class="txt" id="nTitle" placeholder="Name it" value="${esc(panelState.ntitle || '')}">
+      <div class="lbl muted small" style="margin-top:8px">Release in</div><div class="opts">${[3, 5, 8, 12, 16].map(w => `<button class="opt nw${(panelState.nw || 8) === w ? ' on' : ''}" data-w="${w}">${w} weeks</button>`).join('')}</div>
+      <button class="btn" id="nGo" style="margin-top:12px;width:100%">Create</button></div>`;
+  }
+  body.innerHTML = h;
+  on('.prod', el => { const p = S.projects.find(x => x.id === el.dataset.p), x = G.availableProducers().find(y => y.id === el.dataset.x); const cost = x.cost * (S.mode === 'legend' ? 1 + (S.ch - 1) * .5 : 1); if (p.producer !== x.id) { if (S.money < cost) return toast('Not enough money for that producer.', 'bad'); S.money -= cost; p.producer = x.id; toast(`${x.name} is on ${p.title}.`, 'good'); } });
+  on('.focus', el => { S.focus = S.focus === el.dataset.p ? null : el.dataset.p; });
+  on('.cut', el => { const p = S.projects.find(x => x.id === el.dataset.p); const s = G.projSongs(p).filter(x => !x.cut && x.m < 100).sort((a, b) => a.w + a.r - b.w - b.r)[0]; if (s) { s.cut = true; p.cut++; toast(`Cut a song from ${p.title}.`); } });
+  on('.push', el => { const p = S.projects.find(x => x.id === el.dataset.p); const r = G.doRelease(p, 'delay'); p.due = G.D.add(p.due, 14); toast(`${p.title} moved to ${G.D.fmt(r.date)}.`, 'bad'); });
+  on('.ren', el => { const s = S.songs.find(x => x.id === el.dataset.s); const t = prompt('Song title', s.title); if (t) s.title = t.slice(0, 60); });
+  on('.nty', el => { panelState.nty = el.dataset.k; panelState.ntitle = $('nTitle').value; });
+  on('.nw', el => { panelState.nw = +el.dataset.w; panelState.ntitle = $('nTitle').value; });
+  if ($('nGo')) $('nGo').onclick = () => {
+    const ty = panelState.nty || 'single', w = panelState.nw || 8, n = ty === 'single' ? 1 : ty === 'ep' ? 5 : 10;
+    const p = G.createProject({ type: ty, title: $('nTitle').value.trim() || (ty === 'single' ? 'New single' : ty === 'ep' ? 'New EP' : 'New album'), songs: n, release: G.D.add(S.date, w * 7) });
+    toast(`${p.title} is set for ${G.D.fmt(p.release)}.`, 'good'); panelState.st = 'proj'; panelState.ntitle = ''; render();
+  };
+}
+function songRow(s) {
+  const st = [s.w >= 100, s.r >= 100, s.m >= 100];
+  return `<div class="song"><span class="n">${s.slot}</span><span class="ttl">${s.title ? esc(s.title) : `<span class="muted">${s.vault ? 'Vault track' : 'Empty slot'} · ${Math.round(s.w)}% written</span>`}</span>
+    <span class="dots">${st.map(x => `<i class="${x ? 'on' : ''}"></i>`).join('')}</span><span class="q">${s.w >= 100 ? G.songQ(s) : ''}</span>${s.title ? `<button class="ren muted small" data-s="${s.id}">✎</button>` : ''}</div>`;
+}
+
+// Live
+function pLive(body) {
+  const S = G.state();
+  $('pTitle').textContent = 'Live';
+  const tours = S.tours.filter(t => t.status !== 'done' && t.status !== 'cancelled');
+  let h = '';
+  if (!tours.length) h += `<div class="card muted">No tour on the calendar.${S.mode === 'legend' ? ' Tours appear when your chapter reaches them.' : ''}</div>`;
+  for (const t of tours) {
+    const r = G.tourReady(t), days = G.D.diff(S.date, t.open), rel = S.songs.filter(s => s.released);
+    h += `<div class="card"><div class="row sb"><h3>${esc(t.name)}</h3><span class="pill ${t.status === 'active' ? 'good' : 'ice'}">${t.status === 'active' ? 'ON TOUR' : days + ' days'}</span></div>
+      <div class="muted small">Opening night <b>${G.D.fmt(t.open, { month: 'short', day: 'numeric', year: 'numeric' })}</b> in ${esc(t.shows[0].city)} · ${t.shows.length} shows · ${t.kind === 'opener' ? 'opening slot' : t.venue + 's'}</div>
+      <div class="row sb" style="margin-top:6px"><span>Ready</span><b>${Math.round(r.overall * 100)}%</b></div><div class="prog"><i style="width:${r.overall * 100}%;background:${r.overall > .8 ? 'var(--good)' : r.overall > .5 ? 'var(--warn)' : 'var(--bad)'}"></i></div>
+      <div class="kv"><span>Rehearsal</span><b>${t.rehDone}/${t.rehearse} days</b></div>`;
+    if (t.kind !== 'opener') {
+      h += `<div class="kv"><span>Band</span><span><button class="btn ghost small st" data-t="${t.id}" data-k="band" data-d="-1">−</button> <b>${t.band}</b> <button class="btn ghost small st" data-t="${t.id}" data-k="band" data-d="1">+</button></span></div>
+        <div class="kv"><span>Dancers</span><span><button class="btn ghost small st" data-t="${t.id}" data-k="dancers" data-d="-1">−</button> <b>${t.dancers}</b> <button class="btn ghost small st" data-t="${t.id}" data-k="dancers" data-d="1">+</button></span></div>
+        <div class="lbl muted small" style="margin-top:6px">Stage production</div><div class="opts">${G.STAGES.map((s, k) => `<button class="opt stg${t.stage === k ? ' on' : ''}" data-t="${t.id}" data-k="${k}">${s.name}<small>${G.fmtM(G.stageCost(t, k))} · +${s.q}</small></button>`).join('')}</div>
+        <div class="kv" style="margin-top:6px"><span>Ticket price</span><span><button class="btn ghost small st" data-t="${t.id}" data-k="price" data-d="-10">−</button> <b>$${t.price}</b> <button class="btn ghost small st" data-t="${t.id}" data-k="price" data-d="10">+</button></span></div>`;
+    }
+    h += `<div class="lbl muted small" style="margin-top:8px">Setlist · ${t.setlist.length}/${r.needSet} <button class="btn ghost small autoset" data-t="${t.id}">Fill with best</button></div>
+      ${rel.length ? rel.sort((a, b) => b.q - a.q).slice(0, 30).map(s => `<button class="opt sl${t.setlist.includes(s.id) ? ' on' : ''}" data-t="${t.id}" data-s="${s.id}" style="margin:2px">${esc(s.title)} <small>${s.q}</small></button>`).join('') : '<div class="muted small">Release songs to build a setlist.</div>'}
+      <details style="margin-top:8px"><summary class="muted small">Dates</summary>${t.shows.slice(0, 80).map(x => `<div class="kv small"><span>${G.D.fmt(x.date)} · ${esc(x.city)}</span><b>${x.done ? x.rating + '%' : ''}</b></div>`).join('')}</details></div>`;
+  }
+  const past = S.tours.filter(t => t.status === 'done');
+  if (past.length) h += `<div class="card"><h3>Finished tours</h3>${past.map(t => `<div class="kv"><span>${esc(t.name)}</span><b>${Math.round(t.ratingSum / t.shows.length)}% · ${G.fmtM(t.revenue)}</b></div>`).join('')}</div>`;
+  if (S.mode === 'rise') {
+    const lv = G.fans() > 5e6 ? 'stadium' : G.fans() > 4e5 ? 'arena' : G.fans() > 3e4 ? 'theater' : 'club';
+    h += `<div class="card"><h3>Book a tour</h3><div class="muted small">With ${G.fmtN(G.fans())} fans you can fill ${lv}s.</div>
+      <div class="opts" style="margin-top:8px">${[8, 16, 30, 50].map(n => `<button class="opt ntour" data-n="${n}">${n} shows</button>`).join('')}</div></div>`;
+    const gigs = (S.gigs || []).filter(g => !g.done);
+    if (gigs.length) h += `<div class="card"><h3>Booked</h3>${gigs.map(g => `<div class="kv"><span>${esc(g.label)}</span><b>${G.D.fmt(g.date)}</b></div>`).join('')}</div>`;
+  }
+  body.innerHTML = h;
+  const T = id => S.tours.find(x => x.id === id);
+  on('.st', el => { const t = T(el.dataset.t), k = el.dataset.k, d = +el.dataset.d; t[k] = Math.max(k === 'price' ? 10 : 0, Math.min(k === 'band' ? 9 : k === 'dancers' ? 16 : 400, t[k] + d)); });
+  on('.stg', el => { const t = T(el.dataset.t), k = +el.dataset.k; const diff = G.stageCost(t, k) - G.stageCost(t, t.stage); if (diff > S.money) return toast('Not enough money for that stage.', 'bad'); S.money -= diff; t.stage = k; });
+  on('.sl', el => { const t = T(el.dataset.t), id = el.dataset.s; const i = t.setlist.indexOf(id); if (i >= 0) t.setlist.splice(i, 1); else if (t.setlist.length < 24) t.setlist.push(id); });
+  on('.autoset', el => { const t = T(el.dataset.t); t.setlist = []; G.autoTour(t); });
+  on('.ntour', el => {
+    const n = +el.dataset.n, f = G.fans(), venue = f > 5e6 ? 'stadium' : f > 4e5 ? 'arena' : 'club';
+    const cap = venue === 'stadium' ? 50000 : venue === 'arena' ? 15000 : f > 3e4 ? 2500 : 400;
+    const open = G.D.add(S.date, n > 20 ? 56 : 28);
+    const cities = (S.home ? [S.home] : []).concat(['Nashville', 'Atlanta', 'Chicago', 'New York', 'Los Angeles', 'Toronto', 'London', 'Paris', 'Berlin', 'Tokyo', 'Sydney', 'Mexico City', 'São Paulo', 'Seoul', 'Dallas', 'Seattle', 'Boston', 'Miami', 'Denver', 'Amsterdam']);
+    const t = G.createTour({ name: `${S.name} Tour ${new Date().getFullYear() % 100 + S.tours.length}`, open, end: G.D.add(open, n * 2 + 6), cities, cap, price: venue === 'stadium' ? 120 : venue === 'arena' ? 70 : 25, venue: venue === 'club' ? 'arena' : venue, rehearse: n > 20 ? 14 : 6 });
+    t.name = `${S.name}: ${['First Light', 'Big Dreams', 'Neon Nights', 'Hometown Heroes', 'Golden Hour', 'Worldwide'][S.tours.length % 6]} Tour`;
+    toast(`${t.name} booked. Opens ${G.D.fmt(open)}. Book rehearsals!`, 'good');
+  });
+}
+
+// Career: side-by-side calendar, deadlines, score, trophies
+function pCareer(body) {
+  const S = G.state();
+  $('pTitle').textContent = 'Career';
+  const tab = tabs([['cal', 'Calendar'], ['dl', 'Deadlines'], ['score', 'Score'], ['trophy', 'Trophies'], ['news', 'News']], 'ct');
+  let h = '';
+  if (tab === 'cal') {
+    const ch = S.mode === 'legend' ? G.CHAPTERS[S.ch - 1] : null;
+    const start = ch ? ch.start : G.D.add(S.date, -60), end = ch ? ch.end : G.D.add(S.date, 300);
+    const total = G.D.diff(start, end), px = Math.max(900, total * 2.2);
+    const X = d => Math.max(0, Math.min(1, G.D.diff(start, d) / total)) * px;
+    let months = '';
+    for (let d = start.slice(0, 8) + '01'; d <= end; d = G.D.add(d, 32).slice(0, 8) + '01') if (d >= start) months += `<div class="mo" style="left:${X(d)}px">${G.D.fmt(d, { month: 'short' })}${d.slice(5, 7) === '01' ? ' ' + d.slice(0, 4) : ''}</div>`;
+    const lane = (name, items) => `<div class="lane"><span class="lab">${name}</span>${items}</div>`;
+    const hist = [];
+    if (ch) {
+      for (const p of ch.projects) hist.push(`<div class="pin" style="left:${X(p.release)}px;background:var(--gold)" title="${esc(p.title)}"></div><div class="bar2" style="left:${X(p.release) + 5}px;top:10px;background:none;color:var(--gold)">${esc(p.title)}</div>`);
+      for (const t of ch.tours) hist.push(`<div class="bar2" style="left:${X(t.open)}px;width:${Math.max(30, X(t.end) - X(t.open))}px;background:rgba(243,198,79,.6)">${esc(t.name)}</div>`);
+      for (const e of ch.events) hist.push(`<div class="pin" style="left:${X(e.date)}px;background:rgba(255,255,255,.5)" title="${esc(e.title)}"></div>`);
+    }
+    const mine = [], dls = [];
+    for (const p of S.projects) mine.push(`<div class="bar2" style="left:${X(G.D.add(p.due, -120))}px;width:${X(p.due) - X(G.D.add(p.due, -120))}px;background:rgba(143,216,255,.55)">${esc(p.title)} work</div>`);
+    for (const t of S.tours) if (t.status !== 'cancelled') mine.push(`<div class="bar2" style="left:${X(t.open)}px;width:${Math.max(30, X(t.shows[t.shows.length - 1].date) - X(t.open))}px;background:rgba(94,230,160,.6)">${esc(t.name)}</div>`);
+    for (const m of S.movies) mine.push(`<div class="bar2" style="left:${X(m.shoot)}px;width:30px;background:#ff9ad5">${esc(m.title)}</div>`);
+    for (const d of G.deadlines()) { const st = (S.dl || {})[d.id]; dls.push(`<div class="pin" style="left:${X(d.date)}px;background:${st === 'met' ? 'var(--good)' : st === 'late' || (d.days < 0 && !d.done) ? 'var(--bad)' : 'var(--warn)'}" title="${esc(d.label)} · ${G.D.fmt(d.date)}"></div>`); }
+    h += `<div class="muted small" style="margin-bottom:8px">${ch ? 'Top: what really happened. Below: your plan and your deadlines, worked out from her real dates.' : 'Your plan for the next months.'} Scroll sideways.</div>
+      <div class="gantt"><div class="inner" style="width:${px}px">${months}<div class="nowline" style="left:${X(S.date)}px"></div>
+      ${ch ? lane('HER REAL TIMELINE', hist.join('')) : ''}${lane('YOUR PLAN', mine.join(''))}${lane('DEADLINES', dls.join(''))}</div></div>`;
+    if (ch) h += `<div class="card" style="margin-top:10px"><h3>Real milestones</h3>${[...ch.projects.map(p => [p.release, p.title + ' release']), ...ch.tours.map(t => [t.open, t.name + ' opens']), ...ch.events.map(e => [e.date, e.title])].sort().map(([d, t]) => `<div class="kv small"><span>${esc(t)}</span><b style="color:${d < S.date ? 'var(--dim)' : 'var(--ink)'}">${G.D.fmt(d, { month: 'short', day: 'numeric', year: 'numeric' })}</b></div>`).join('')}</div>`;
+  } else if (tab === 'dl') {
+    for (const d of G.deadlines()) {
+      const st = (S.dl || {})[d.id], late = !d.done && d.days < 0;
+      h += `<div class="card"><div class="row sb"><b>${esc(d.label)}</b><span class="pill ${st === 'met' ? 'good' : st === 'late' || late ? 'bad' : d.done ? 'good' : 'warn'}">${st === 'met' ? 'MET' : st === 'late' ? 'LATE' : st === 'lateDone' ? 'DONE LATE' : d.done ? 'READY' : d.days + ' DAYS'}</span></div>
+        <div class="muted small">${G.D.fmt(d.date, { month: 'short', day: 'numeric', year: 'numeric' })} · ${esc(d.prog)}</div><div class="prog"><i style="width:${Math.min(1, d.pct) * 100}%"></i></div></div>`;
+    }
+  } else if (tab === 'score') {
+    const b = S.chScore || {};
+    h += `<div class="card"><div class="row sb"><h3>Career score</h3><b style="font-size:26px">${Math.round(S.score)}</b></div>
+      ${[['Deadlines met', b.deadlines], ['Releases vs history', b.releases], ['Song quality', b.quality], ['Shows', b.shows], ['Fans vs history', b.fans], ['Events & awards', b.events], ['Penalties', b.penalties]].map(([k, v]) => `<div class="kv"><span>${k}</span><b class="${(v || 0) >= 0 ? 'pos' : 'neg'}">${(v || 0) >= 0 ? '+' : ''}${Math.round(v || 0)}</b></div>`).join('')}</div>`;
+    if (S.mode === 'legend') h += `<div class="card"><h3>You vs history</h3><div class="kv"><span>Your fans</span><b>${G.fmtN(G.fans())}</b></div><div class="kv"><span>Her fans on this date (est.)</span><b>${G.fmtN(G.histFans())}</b></div><div class="kv"><span>Ratio</span><b>${Math.round(S.fanMult * 100)}%</b></div></div>`;
+    if (S.results) h += `<div class="card"><h3>Chapter grades</h3>${Object.values(S.results).map(r => `<div class="kv"><span>Ch. ${r.ch} · ${esc(r.title)}</span><b style="color:var(--gold)">${r.grade}</b></div>`).join('')}</div>`;
+  } else if (tab === 'trophy') {
+    h += S.trophies.length ? S.trophies.map(t => `<div class="card row"><span style="font-size:28px">🏆</span><div><b>${esc(t.name)}</b><div class="muted small">${esc(t.show)} · ${G.D.fmt(t.date, { month: 'short', year: 'numeric' })}</div></div></div>`).join('') : '<div class="card muted">No trophies yet.</div>';
+  } else {
+    h += S.news.map(n => `<div class="kv small"><span>${esc(n.t)}</span><b class="muted">${G.D.fmt(n.d)}</b></div>`).join('');
+  }
+  body.innerHTML = h;
+}
+
+// You: skills, look, settings
+function pYou(body) {
+  const S = G.state(), L = S.look;
+  $('pTitle').textContent = S.name;
+  const tab = tabs([['skills', 'Skills'], ['look', 'Look'], ['set', 'Settings']], 'yt');
+  let h = '';
+  if (tab === 'skills') {
+    h += `<div class="card">${[['write', 'Songwriting'], ['vocal', 'Vocals'], ['guitar', 'Guitar'], ['stage', 'Stage presence'], ['media', 'Media'], ['produce', 'Production']].map(([k, n]) => `<div class="row sb"><span>${n}</span><b>${Math.round(S.skills[k])}</b></div><div class="prog"><i style="width:${S.skills[k]}%"></i></div>`).join('')}</div>
+      <div class="card"><div class="kv"><span>Mood</span><b>${Math.round(S.mood)}</b></div><div class="kv"><span>Followers</span><b>${G.fmtN(S.followers)}</b></div><div class="kv"><span>Shows played</span><b>${S.totals.shows}</b></div><div class="kv"><span>Units sold</span><b>${G.fmtN(S.totals.units)}</b></div></div>`;
+  } else if (tab === 'look') {
+    const row = (lbl, key, list) => `<div class="lbl muted small" style="margin-top:8px">${lbl}</div><div class="opts">${list.map(v => `<button class="opt lk${L[key] === v ? ' on' : ''}" data-k="${key}" data-v="${v}">${v}</button>`).join('')}</div>`;
+    const cols = ['#ffffff', '#1a1a1a', '#e84a5f', '#ff8a3a', '#f2c14a', '#5ee6a0', '#4ab6ff', '#7a5aff', '#ff7aa2', '#c8a8f0', '#8a5a34', '#e8c46a'];
+    const cRow = (lbl, key, list = cols) => `<div class="lbl muted small" style="margin-top:8px">${lbl}</div><div class="row" style="flex-wrap:wrap;gap:6px">${list.map(c => `<button class="sw lc${L[key] === c ? ' on' : ''}" data-k="${key}" data-v="${c}" style="background:${c}"></button>`).join('')}</div>`;
+    if (S.mode === 'legend') h += `<div class="card"><b>Era looks</b><div class="opts" style="margin-top:6px">${Object.keys(ERA_LOOKS).filter(n => +n <= S.ch).map(n => `<button class="opt era" data-n="${n}">${esc(G.CHAPTERS[n - 1].title)}</button>`).join('')}</div></div>`;
+    h += `<div class="card">${row('Hair', 'hair', HAIR_STYLES)}${cRow('Hair color', 'hairCol', ['#1a1410', '#3a2618', '#7a3b1b', '#a06a3a', '#e8c46a', '#f0e0b0', '#c8c0b0', '#e84a5f', '#7a5aff', '#4ab6ff'])}
+      ${row('Top', 'top', TOPS)}${cRow('Top color', 'topCol')}${row('Finish', 'topFin', ['gloss', 'satin', 'matte', 'sequin', 'leather'])}
+      ${row('Bottom', 'bottom', BOTTOMS)}${cRow('Bottom color', 'botCol')}${row('Shoes', 'shoes', SHOES)}${cRow('Shoe color', 'shoeCol')}${row('Hat', 'hat', HATS)}
+      <div class="lbl muted small" style="margin-top:8px">Extras</div><div class="opts"><button class="opt lt${L.glasses ? ' on' : ''}" data-k="glasses">Sunglasses</button><button class="opt lt${L.phones ? ' on' : ''}" data-k="phones">Headphones</button><button class="opt lt${L.bangs ? ' on' : ''}" data-k="bangs">Bangs</button><button class="opt lt${L.necklace ? ' on' : ''}" data-k="necklace">Necklace</button></div></div>`;
+  } else {
+    h += `<div class="card"><div class="kv"><span>Studio minigames</span><button class="btn ghost small" id="sMini">${S.settings.minigames ? 'On' : 'Off'}</button></div>
+      <div class="kv"><span>Play speed</span><span>${[1, 2, 3].map(v => `<button class="btn ${S.settings.speed === v ? '' : 'ghost'} small spd" data-v="${v}">${v}x</button>`).join(' ')}</span></div></div>
+      <div class="card"><button class="btn ghost" id="sSave" style="width:100%">Save</button><button class="btn ghost" id="sTitle" style="width:100%;margin-top:8px">Save & back to title</button>
+      ${S.mode === 'legend' ? `<button class="btn red" id="sRestart" style="width:100%;margin-top:8px">Restart this chapter</button>` : ''}</div>`;
+  }
+  body.innerHTML = h;
+  const relook = () => app.applyLook();
+  on('.lk', el => { L[el.dataset.k] = el.dataset.v; relook(); });
+  on('.lc', el => { L[el.dataset.k] = el.dataset.v; relook(); });
+  on('.lt', el => { L[el.dataset.k] = !L[el.dataset.k]; relook(); });
+  on('.era', el => { S.look = Object.assign({}, ERA_LOOKS[el.dataset.n]); relook(); });
+  on('.spd', el => { S.settings.speed = +el.dataset.v; });
+  if ($('sMini')) {
+    $('sMini').onclick = () => { S.settings.minigames = !S.settings.minigames; render(); };
+    $('sSave').onclick = () => { G.save(); toast('Saved.', 'good'); };
+    $('sTitle').onclick = () => { G.save(); closePanel(); app.U2.titleScreen(); };
+    if ($('sRestart')) $('sRestart').onclick = () => { if (confirm('Restart this chapter from the beginning?')) { const s = G.state(); G.newLegend(s.ch); closePanel(); app.applyLook(); render(); app.idleScene(); } };
+  }
+}

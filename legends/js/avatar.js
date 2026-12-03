@@ -142,11 +142,11 @@ export class Avatar {
       : [[0, -.1], [.1, -.09], [.148 * bw, -.05], [.156 * bw, 0], [.142 * bw, .06], [.118, .11]];
     const absP = m ? [[.125, 0], [.13, .07], [.14, .13], [.15, .19]] : [[.115, 0], [.108 * Math.min(bw, 1.1), .07], [.112, .12], [.125, .19]];
     const chestP = m ? [[.14, -.02], [.158, .05], [.165, .11], [.165, .16], [.15, .2], [.1, .235], [0, .25]]
-      : [[.122, -.02], [.135, .05], [.14, .1], [.138, .15], [.125, .2], [.085, .232], [0, .245]];
+      : [[.122, -.02], [.13, .04], [.142, .09], [.143, .13], [.13, .19], [.088, .23], [0, .245]];
     this.add(hips, lathe(pelvisP), skin, null, null, [1, 1, .78]);
     this.add(spine, lathe(absP), skin, null, null, [1, 1, .74]);
-    this.add(chest, lathe(chestP), skin, null, null, [1, 1, .72]);
-    if (!m) for (const x of [-.058, .058]) this.add(chest, new THREE.SphereGeometry(.05 * Math.min(1.25, .9 + b * .15), 24, 16), skin, [x * .95, .1, .068], null, [1, .9, .7]);
+    this.add(chest, lathe(chestP), skin, null, null, [1, 1, m ? .72 : .8]);
+    
     this.add(neck, lathe(capP(.044, .048, .09)), skin, [0, .08, 0]);
     // head
     const headP = [[0, -.115], [.05, -.112], [.085, -.09], [.108, -.05], [.12, 0], [.122, .04], [.115, .08], [.095, .115], [.06, .138], [0, .148]];
@@ -225,8 +225,8 @@ export class Avatar {
     if (covChest) {
       let lo = -.02, hi = .25;
       if (t === 'crop') lo = .075;
-      const chestC = this.add(j.chest, lathe(grow(clip(P.chestP, lo, hi), .009)), t === 'crop' ? tmd : tm, null, null, [1, 1, .72]);
-      if (!m) for (const x of [-.058, .058]) this.add(j.chest, new THREE.SphereGeometry(.058 * Math.min(1.25, .9 + L.build * .15), 24, 16), tm, [x * .9, .1, .062], null, [1.05, .85, .6]);
+      const chestC = this.add(j.chest, lathe(grow(clip(P.chestP, lo, hi), .009)), t === 'crop' ? tmd : tm, null, null, [1, 1, m ? .72 : .8]);
+      
       if (t !== 'crop') { this.add(j.spine, lathe(grow(P.absP, .009)), tmd, null, null, [1, 1, .74]); if (!['dress', 'gown', 'bodysuit'].includes(t)) this.add(j.hips, lathe(grow(clip(P.pelvisP, .02, .11), .016)), tmd, null, null, [1, 1, .8]); }
       if (['tee', 'jacket', 'hoodie', 'blouse', 'suit'].includes(t)) {
         for (const n of ['L', 'R']) {
