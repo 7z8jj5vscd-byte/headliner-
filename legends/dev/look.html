@@ -1,0 +1,16 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body><canvas id="c"></canvas>
+<script type="module">
+import {Stage} from '../js/stage.js';
+import {defaultLook} from '../js/avatar.js';
+const q=new URLSearchParams(location.search);
+const st=new Stage(document.getElementById('c'));
+const look=JSON.parse(q.get('look')||'{}');
+st.setArtist(defaultLook(look));
+st.setSet(q.get('set')||'street');
+st.setFrame(q.get('frame')||'center');
+st.artist.setAnim(q.get('anim')||'idle',true);
+window.st=st; setTimeout(()=>window.__ready=true,300);
+</script></body></html>
