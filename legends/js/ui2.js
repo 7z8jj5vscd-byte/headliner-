@@ -5,6 +5,7 @@ import { PEOPLE, ERA_LOOKS } from './data.js';
 import { defaultLook, SKINS, HAIR_STYLES, TOPS, BOTTOMS, SHOES, HATS } from './avatar.js';
 import { esc, toast, render, showHUD, closePanel, ask } from './ui.js';
 import * as SFX from './sfx.js';
+import { VERSION, NOTES, cmpVer } from './version.js';
 
 const $ = id => document.getElementById(id);
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -29,7 +30,8 @@ export function titleScreen() {
     <button class="tile${un.rise ? '' : ' lock'}" id="tRise"><div class="ti">${un.rise ? 'Create your own artist' : '🔒 Finish a Legends chapter to unlock'}</div><div class="tn">Rise</div><div class="ts">${all.rise ? 'Continue ' + esc(all.rise.name) + ' · ' + G.D.long(all.rise.date) : 'From open mics to stadiums'}</div></button>
     ${(all.hall || []).length ? `<button class="btn ghost" id="tHall" style="margin-top:4px">Hall of Legends (${all.hall.length})</button>` : ''}
     <button class="btn ghost" id="tHelp" style="margin-top:4px">How to play</button>
-  </div></div>`);
+  </div><button class="vtag" id="tVer" title="What's new">v${VERSION}</button></div>`);
+  $('tVer').onclick = () => whatsNew();
   $('tHelp').onclick = () => howToPlay();
   if ($('tHall')) $('tHall').onclick = () => {
     const m = modal(`<h2>Hall of Legends</h2><div class="muted small" style="margin-bottom:8px">Retired careers, ranked by legacy.</div>
@@ -430,3 +432,42 @@ export function openPhone(app0) {
 }
 
 function closeAll() { ['title', 'modal', 'phone', 'cine'].forEach(i => { const e = $(i); if (e) e.remove(); }); }
+
+// ---------- version ----------
+// The release notes newer than `since`, or all of them.
+export function whatsNew(since) {
+  const list = NOTES.filter(n => !since || cmpVer(n[0], since) > 0);
+  const m = modal(`<h2>${since ? "What's new" : 'Version history'}</h2><div class="muted small" style="margin-bottom:8px">You're playing version ${VERSION}.</div>
+    ${list.map(([v, d, items]) => `<div class="card"><div class="row sb"><b>Version ${v}</b><span class="muted small">${d}</span></div><ul class="vnotes">${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>`).join('')}
+    <button class="btn" id="wnOk" style="width:100%;margin-top:8px">Got it</button>`);
+  $('wnOk').onclick = () => closeModal();
+  return m;
+}
+// After an update, show what changed once. First-time players skip this.
+export function versionOnBoot() {
+  let seen = null; try { seen = localStorage.getItem('legends-seen-version'); localStorage.setItem('legends-seen-version', VERSION); } catch (e) { /* storage blocked */ }
+  if (seen && cmpVer(VERSION, seen) > 0) whatsNew(seen);
+  checkForUpdate();
+  setInterval(checkForUpdate, 10 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkForUpdate(); });
+}
+// Ask the server which version is live; offer a reload when it is newer than this one.
+let offered = null;
+export async function checkForUpdate() {
+  let live;
+  try { const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; live = (await r.json()).version; } catch (e) { return; }
+  if (!live || cmpVer(live, VERSION) <= 0 || offered === live) return;
+  offered = live;
+  const old = document.getElementById('upd'); if (old) old.remove();
+  const b = document.createElement('div'); b.id = 'upd';
+  b.innerHTML = `<span><b>Version ${esc(live)} is out.</b> You have ${VERSION}.</span><button class="btn small" id="updGo">Update</button><button class="x" id="updX" aria-label="Dismiss">✕</button>`;
+  document.body.appendChild(b);
+  $('updX').onclick = () => b.remove();
+  $('updGo').onclick = async () => {
+    $('updGo').textContent = 'Updating…'; G.save();
+    // Refresh the cached game files first, so the reload picks up the new code.
+    const files = performance.getEntriesByType('resource').map(e => e.name).filter(u => u.startsWith(location.origin) && /\.(js|json|png)(\?|$)/.test(u));
+    await Promise.all(files.map(u => fetch(u, { cache: 'reload' }).catch(() => 0)));
+    location.reload();
+  };
+}

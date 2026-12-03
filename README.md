@@ -12,6 +12,8 @@ Headliner Legends is a stylized 3D story game in `legends/`. Each chapter follow
 
 Tests run in Node from `legends/tests`: `node sim.mjs 1 all <legend>` plays a whole story, and `node career.mjs <years> [legend]` auto-plays a long Rise or Encore career and prints a line per year (`FAREWELL=1` also tests retirement).
 
+Versions: the game shows its version on the title screen and in Settings. For each release, bump `VERSION` in `legends/js/version.js`, add a line to its `NOTES` (players see these as "What's new"), and set the same number in `legends/version.json`, which the running game checks to tell players a newer version is out. `node version.mjs` checks the three agree.
+
 Play it at https://7z8jj5vscd-byte.github.io/headliner-/legends/
 
 ## Platinum Rush

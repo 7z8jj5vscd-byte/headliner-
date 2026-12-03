@@ -2,6 +2,7 @@
 import * as G from './game.js';
 import { ACTS, apps } from './world.js';
 import * as SFX from './sfx.js';
+import { VERSION } from './version.js';
 import { SKINS, HAIR_STYLES, TOPS, BOTTOMS, SHOES, HATS } from './avatar.js';
 
 const $ = id => document.getElementById(id);
@@ -353,6 +354,7 @@ function pYou(body) {
     h += `<div class="card"><div class="kv"><span>Studio minigames</span><button class="btn ghost small" id="sMini">${S.settings.minigames ? 'On' : 'Off'}</button></div>
       <div class="kv"><span>Sound effects</span><span><button class="btn ${SFX.soundOn() ? '' : 'ghost'} small" id="sSnd">${SFX.soundOn() ? 'On' : 'Off'}</button></span></div>
       <div class="kv"><span>Play speed</span><span>${[1, 2, 3].map(v => `<button class="btn ${S.settings.speed === v ? '' : 'ghost'} small spd" data-v="${v}">${v}x</button>`).join(' ')}</span></div></div>
+      <div class="card"><div class="kv"><span>Version ${VERSION}</span><button class="btn ghost small" id="sVer">What's new</button></div></div>
       <div class="card"><button class="btn ghost" id="sHelp" style="width:100%;margin-bottom:8px">How to play</button><button class="btn ghost" id="sSave" style="width:100%">Save</button><button class="btn ghost" id="sTitle" style="width:100%;margin-top:8px">Save & back to title</button>
       ${S.mode === 'legend' ? `<button class="btn red" id="sRestart" style="width:100%;margin-top:8px">Restart this chapter</button>` : ''}</div>
       ${S.mode === 'rise' ? `<div class="card"><h3>The end of the road</h3><div class="muted small" style="margin-bottom:8px">Go out with a farewell tour (retire when it ends), or retire now. Your career goes into the Hall of Legends on the title screen.</div>
@@ -367,6 +369,7 @@ function pYou(body) {
   on('.spd', el => { S.settings.speed = +el.dataset.v; });
   if ($('sSnd')) $('sSnd').onclick = () => { SFX.setSound(!SFX.soundOn()); render(); };
   if ($('sMini')) {
+    $('sVer').onclick = () => app.U2.whatsNew();
     $('sMini').onclick = () => { S.settings.minigames = !S.settings.minigames; render(); };
     $('sSave').onclick = () => { G.save(); toast('Saved.', 'good'); };
     $('sTitle').onclick = () => { G.save(); closePanel(); app.U2.titleScreen(); };

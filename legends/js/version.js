@@ -1,0 +1,19 @@
+// The game's version. Bump VERSION, add a line to NOTES and update version.json together;
+// tests/version.mjs checks that they match. The running game compares itself with version.json
+// on the server to tell players when a newer version is out.
+export const VERSION = '1.6.0';
+export const NOTES = [
+  ['1.6.0', 'Dec 3, 2026', ['Version number on the title screen and in Settings', 'A note when a new version is out, and a "What\'s new" list after you update']],
+  ['1.5.0', 'Dec 3, 2026', ['Cleaner phone layout: a compact menu that no longer overlaps', 'In-game pop-ups for retiring, restarting, replacing saves and renaming songs']],
+  ['1.4.0', 'Dec 3, 2026', ['New app icon and logo with all 11 Legends', 'TV studios that match the decade: 70s wood panels, 80s neon', 'A cow costume for the viral-video scene']],
+  ['1.3.0', 'Dec 3, 2026', ['Cinematic event scenes: spotlights, crowds, confetti and signature moves', 'Era looks: film grain and color for older decades']],
+  ['1.2.0', 'Dec 3, 2026', ['Seven new Legends: Kendrick Lamar, Adele, Michael Jackson, Dolly Parton, Ariana Grande, Doja Cat and Drake']],
+  ['1.1.0', 'Dec 3, 2026', ['The Weeknd, Beyoncé and Bad Bunny', 'Encore mode, achievements, legacy and the Hall of Legends']],
+  ['1.0.0', 'Dec 3, 2026', ['Legends launches with Taylor Swift, plus Rise mode']],
+];
+// -1, 0 or 1, comparing "1.10.0"-style versions number by number.
+export function cmpVer(a, b) {
+  const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+  for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0 ? 1 : -1; }
+  return 0;
+}

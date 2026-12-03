@@ -188,6 +188,11 @@ body[data-era="60s"] #cine::after,body[data-era="70s"] #cine::after{content:'';p
 #title .tfaces{display:flex;padding-left:4px;margin:-2px 0 2px}
 #title .tfaces img{width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#5a4a9a,#1a1236);box-shadow:0 0 0 2px #f3c64f,0 3px 8px rgba(0,0,0,.5);margin-right:-5px}
 #title .tile{min-height:76px;cursor:pointer}
+#title .vtag{position:absolute;left:max(14px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));padding:5px 10px;border-radius:999px;background:var(--glass);border:1px solid var(--line);color:var(--dim);font:700 12px var(--font);letter-spacing:.04em;cursor:pointer}
+.vnotes{margin:6px 0 0;padding-left:18px;font-size:14px;line-height:1.45}
+#upd{position:fixed;z-index:90;left:50%;transform:translateX(-50%);top:max(10px,env(safe-area-inset-top));width:min(520px,calc(100% - 24px));display:flex;align-items:center;gap:10px;padding:10px 10px 10px 14px;border-radius:16px;background:var(--glass2);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(143,216,255,.45);box-shadow:0 10px 30px rgba(0,0,0,.45);font-size:14px;animation:pin .25s}
+#upd span{flex:1;min-width:0}
+#upd .x{background:none;border:0;color:var(--dim);font-size:16px;padding:6px;cursor:pointer}
 #title .tile.lock{opacity:.5}
 .chapters{display:flex;flex-direction:column;gap:6px;max-height:52vh;overflow:auto}
 .chap{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid var(--line);text-align:left}

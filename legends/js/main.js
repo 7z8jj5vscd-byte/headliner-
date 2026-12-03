@@ -25,6 +25,7 @@ function boot() {
   UI.init(app); U2.init(app);
   setTimeout(() => { const l = document.getElementById('loading'); l.style.opacity = 0; setTimeout(() => l.remove(), 600); window.__ready = true; }, 400);
   U2.titleScreen();
+  U2.versionOnBoot();
 }
 
 // ---------- scenes ----------
