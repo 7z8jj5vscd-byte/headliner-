@@ -6,6 +6,12 @@ Play it at https://7z8jj5vscd-byte.github.io/headliner-/
 
 To install on iPhone: open the link in Safari, tap Share, then Add to Home Screen.
 
+## Headliner Legends
+
+Headliner Legends is a stylized 3D story game in `legends/`. Each chapter follows a real artist's career on her real calendar. The first Legend is Taylor Swift, in nine chapters from her 2006 debut to 2025. You write, record and mix every song yourself. Albums arrive as numbered song slots that you name and fill. Real release dates, tour openings and award nights set your deadlines, and missing a deadline costs fans and score. Plan each week on a calendar, rehearse and build the tours, answer label, brand, TV and film offers on a phone that changes with the years, and compare your plan with what really happened on a timeline. Finishing any chapter unlocks Rise, where you create your own artist and go from open mics to stadiums with festivals, label deals and tours.
+
+Play it at https://7z8jj5vscd-byte.github.io/headliner-/legends/
+
 ## Platinum Rush
 
 Platinum Rush is a week-by-week music career sim in `linernotes/`. Pick one of ten starting stories, build a 3D artist, and go from open mics to stadiums. Write songs (alone, with co-writers or at writing camps), record them with producers and featured artists, and put out singles, EPs, albums, deluxe editions, live albums, joint albums, remixes and re-recordings, each with a cover you design and a first-week projection. Twelve weekly charts (Singles, Albums and Streaming in four regions) with year-end lists, critic reviews, a news feed, plaques from gold to diamond, editorial playlists, Buzzr posts and Loopr trends, fans and moods by region, a named fandom, rivals and diss tracks, music videos and movie roles shot on 3D sets, talk shows, scandals, label offers you can negotiate (advance, royalty, albums owed and masters), your own label, a four-person team, tours with setlists and 3D show nights, festivals, TV and award-show performances, merch, three award shows a year, 49 achievements, a career timeline, Hall of Fame, taxes, homes, cars, investments, charity, a wardrobe with looks for each album era, three save slots, three difficulty levels and a tutorial. Real artists appear by name on the charts and as rivals and collaborators in made-up storylines; labels, apps, outlets, awards, festivals and brands are fictional.

@@ -101,11 +101,12 @@ function makeSlots(p) {
 
 export function newRise(o) {
   const prevUnlock = S && S.unlocked ? S.unlocked : { rise: true, ch: 1 };
-  S = blankState({ mode: 'rise', date: '2026-01-05', name: o.name, genre: o.genre, look: o.look, home: o.home, money: 2500, fans: 120, followers: 300,
+  S = blankState({ mode: 'rise', date: '2026-01-05', name: o.name, genre: o.genre, look: o.look, home: o.home, money: 5000, fans: 120, followers: 300,
     skills: { write: 35, vocal: 38, guitar: 30, stage: 25, media: 25, produce: 15 }, unlocked: prevUnlock });
   S.chScore = { deadlines: 0, releases: 0, quality: 0, shows: 0, fans: 0, events: 0, penalties: 0 };
   addMail('You', 'Day one', `${o.name} from ${o.home}. No label, no manager, a few songs in a notebook. Write, play gigs, post, and get noticed.`, 'story');
   news(`New artist ${o.name} starts playing around ${o.home}`);
+  createProject({ type: 'ep', title: 'First EP', songs: 4, release: D.add(S.date, 119), due: D.add(S.date, 105), self: true });
   return S;
 }
 
@@ -278,7 +279,7 @@ function suggest(d, i) {
   if (back.w) return 'write';
   if (back.r) return 'record';
   if (back.m) return 'mix';
-  return S.mode === 'rise' ? pick(['gig', 'social', 'practice']) : pick(blackout() ? ['practice', 'rest', 'gig'] : ['radio', 'social', 'practice', 'rest']);
+  return S.mode === 'rise' ? pick(S.money > 1500 ? ['gig', 'gig', 'gig', 'social', 'social', 'practice'] : ['gig', 'gig', 'social']) : pick(blackout() ? ['practice', 'rest', 'gig'] : ['radio', 'social', 'practice', 'rest']);
 }
 
 export function dayInfo(date = S.date) {
@@ -302,7 +303,7 @@ export function runDay() {
   // the activity
   const e0 = S.energy;
   if (A) {
-    if (A.cost && !(S.mode === 'legend' && ['record', 'mix', 'video'].includes(a))) S.money -= A.cost * eraCost(); // in Legends the label pays studio bills
+    if (A.cost) S.money -= A.cost * eraCost() * costMult(a);
     S.energy = clamp(S.energy + A.energy, 0, 100);
     if (a !== 'rest') S.mood = clamp(S.mood - 1.2, 0, 100); else S.mood = clamp(S.mood + 8, 0, 100);
     doAct(a, out);
@@ -327,6 +328,14 @@ export function runDay() {
   if (S.mode === 'legend' && S.date >= CHAPTERS[S.ch - 1].end && !S.chapterDone) { S.chapterDone = true; out.push({ chapterEnd: finishChapter() }); }
   if (S.mode === 'rise') riseDaily(out);
   return out;
+}
+// Who pays: in Legends the label covers studio bills; in Rise a signed artist's label does too,
+// and an unsigned artist works out of a cheap home setup.
+function costMult(a) {
+  const studio = ['record', 'mix', 'video'].includes(a);
+  if (S.mode === 'legend') return studio ? 0 : 1;
+  if (studio) return S.label ? 0 : a === 'video' ? .15 : .25;
+  return a === 'practice' ? .25 : 1;
 }
 const eraCost = () => S.mode === 'legend' ? (1 + (D.year(S.date) - 2006) * .25) : 1;
 
@@ -375,7 +384,7 @@ function doAct(a, out) {
     S.followers += g; S.counts.social = (S.counts.social || 0) + 1; S.hype = clamp(S.hype + 2, 0, 100); addFans(g * .08);
     out.push({ caption: `Posted and answered fans. +${fmtN(g)} followers`, post: true });
   } else if (a === 'gig') {
-    const pay = Math.round((150 + fans() * .01) * (S.mode === 'legend' ? 3 : 1));
+    const pay = Math.round((S.mode === 'legend' ? 450 + fans() * .03 : 220 + fans() * .03));
     S.money += pay; const f = addFans(30 + S.skills.stage * 2 + fans() * .002); S.skills.stage += .4; S.counts.gig = (S.counts.gig || 0) + 1;
     out.push({ caption: `Played a small show. +${fmtM(pay)}, +${fmtN(f)} fans` });
   } else if (a === 'practice') {
@@ -445,6 +454,11 @@ export function doRelease(p, how) { // how: 'full' | 'cut' | 'delay'
   if (how === 'cut') { const dropped = projSongs(p).filter(s => s.m < 100); dropped.forEach(s => { s.cut = true; }); p.cut = dropped.length; }
   ss.forEach(s => { s.released = true; s.relDate = S.date; });
   p.status = 'released'; p.relDate = S.date;
+  if (S.mode === 'rise' && S.label && p.label === S.label.name) {
+    S.label.done = (S.label.done || 0) + 1;
+    if (S.label.done < S.label.albums) riseLabelProject(S.label.done + 1);
+    else { addMail(S.label.name, 'Contract complete', `That's every album we signed you for. You're a free agent now.`, 'label'); S.label = null; }
+  }
   const avgQ = ss.reduce((a, s) => a + s.q, 0) / Math.max(1, ss.length);
   const short = how === 'cut' ? .85 : 1;
   let units, perf;
@@ -614,9 +628,9 @@ function riseMail(out) {
   if (R() < .05 && f > 3e5) { const fl = pick(FILMS); const pay = Math.round(1e5 + f * .03); addMail('Talent agency', `Film offer: ${fl.title}`, `A ${fl.genre} wants you as ${fl.role}. 5 shoot days, pays ${fmtM(pay)}.`, 'offer', { type: 'movie', title: fl.title, role: fl.role, pay, days: 5 }); }
 }
 function freeDay(d) { return fixedFor(d) ? D.add(d, 1) : d; }
-function riseLabelProject() {
-  const due = D.add(S.date, 150), rel = D.add(due, 56);
-  const p = createProject({ type: 'album', title: 'Debut album', songs: 10, release: rel, due, label: S.label.name });
+function riseLabelProject(k = 1) {
+  const due = D.add(S.date, k > 1 ? 240 : 150), rel = D.add(due, 56);
+  const p = createProject({ type: 'album', title: k > 1 ? `Album ${k}` : 'Debut album', songs: k > 1 ? 12 : 10, release: rel, due, label: S.label.name });
   addMail(S.label.name, 'Your album schedule', `Masters for your album are due ${D.fmt(due)}. Release day is ${D.fmt(rel)}. Name it whatever you want in the Studio.`, 'label');
   return p;
 }
