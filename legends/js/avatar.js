@@ -125,7 +125,7 @@ export class Avatar {
   build() {
     const L = this.look, m = L.body === 'm', b = L.build;
     this.j = {};
-    const skin = new THREE.MeshPhysicalMaterial({ color: L.skin, roughness: .48, sheen: .5, sheenColor: new THREE.Color(L.skin).lerp(new THREE.Color('#ff9a7a'), .5), sheenRoughness: .5, clearcoat: .12, clearcoatRoughness: .5 });
+    const skin = new THREE.MeshPhysicalMaterial({ color: L.skin, emissive: new THREE.Color(L.skin).multiplyScalar(.07).lerp(new THREE.Color('#401008'), .3), roughness: .48, sheen: .5, sheenColor: new THREE.Color(L.skin).lerp(new THREE.Color('#ff9a7a'), .5), sheenRoughness: .5, clearcoat: .12, clearcoatRoughness: .5 });
     this.skin = skin;
     const H = m ? 1.04 : 1;
     const body = new THREE.Group(); body.scale.setScalar(H * L.height); this.root.add(body); this.body = body;
@@ -158,9 +158,9 @@ export class Avatar {
       const n = side > 0 ? 'L' : 'R';
       const sh = this.joint('sh' + n, chest, [side * sx, .17, -.005]);
       this.add(sh, new THREE.SphereGeometry(m ? .062 : .052, 20, 14), skin);
-      this.add(sh, lathe(capP(m ? .055 : .046, m ? .043 : .036, .27)), skin);
+      this.add(sh, lathe(capP(m ? .056 : .05, m ? .044 : .039, .27)), skin);
       const el = this.joint('el' + n, sh, [0, -.27, 0]);
-      this.add(el, lathe(capP(m ? .043 : .036, m ? .033 : .027, .245)), skin);
+      this.add(el, lathe(capP(m ? .044 : .039, m ? .034 : .029, .245)), skin);
       const ha = this.joint('ha' + n, el, [0, -.25, 0]);
       this.add(ha, new THREE.SphereGeometry(.042, 20, 14), skin, [0, -.045, 0], null, [.78, 1.15, .5]);
       this.add(ha, lathe(capP(.013, .011, .05)), skin, [side * -.03, -.02, .015], [0, 0, side * -.6]);
@@ -191,20 +191,31 @@ export class Avatar {
     const black = new THREE.MeshBasicMaterial({ color: '#050505' });
     const glint = new THREE.MeshBasicMaterial({ color: '#ffffff' });
     this.eyes = [];
-    for (const x of [-.045, .045]) {
-      const e = new THREE.Group(); e.position.set(x, .014, .09); f.add(e);
-      this.add(e, new THREE.SphereGeometry(.03, 24, 16), white, null, null, [1, 1, .6]);
-      this.add(e, new THREE.SphereGeometry(.02, 20, 12), iris, [0, -.002, .012], null, [1, 1.05, .45]);
-      this.add(e, new THREE.SphereGeometry(.0105, 16, 10), black, [0, -.002, .0185], null, [1, 1, .4]);
-      this.add(e, new THREE.SphereGeometry(.0045, 10, 8), glint, [.007, .006, .022]);
-      // upper lid / lash line
-      this.add(e, new THREE.TorusGeometry(.028, .004, 6, 20, PI * .9), new THREE.MeshStandardMaterial({ color: '#1a120c', roughness: .6 }), [0, .002, .008], [0, 0, PI * .05], [1, .95, 1]);
+    const lashM = new THREE.MeshStandardMaterial({ color: '#140c08', roughness: .5 });
+    const fem = L.body !== 'm';
+    for (const x of [-.05, .05]) {
+      const sd = Math.sign(x);
+      const e = new THREE.Group(); e.position.set(x, .012, .094); e.rotation.y = sd * .18; f.add(e);
+      this.add(e, new THREE.SphereGeometry(.036, 28, 18), white, null, null, [1, 1.08, .55]);
+      this.add(e, new THREE.SphereGeometry(.025, 24, 14), iris, [0, -.003, .012], null, [1, 1.08, .42]);
+      this.add(e, new THREE.SphereGeometry(.013, 16, 10), black, [0, -.003, .0215], null, [1, 1.05, .35]);
+      this.add(e, new THREE.SphereGeometry(.0058, 10, 8), glint, [sd * -.008, .008, .025]);
+      this.add(e, new THREE.SphereGeometry(.0028, 8, 6), glint, [sd * .007, -.01, .024]);
+      // lash line hugging the upper edge of the eye
+      this.add(e, new THREE.TorusGeometry(.036, fem ? .0052 : .003, 6, 28, PI * .86), lashM, [0, .001, .008], [-.25, 0, PI * .07], [1, 1.06, 1]);
+      if (fem) for (let k = 0; k < 3; k++) this.add(e, lathe(capP(.0032, .0012, .013)), lashM, [sd * (.032 + k * .002), .02 - k * .008, .012], [0, 0, sd * (-1.05 - k * .32)]);
       this.eyes.push(e);
     }
     const browM = new THREE.MeshStandardMaterial({ color: L.brows, roughness: .7 });
     this.brows = [];
-    for (const sd of [-1, 1]) this.brows.push(this.add(f, lathe(capP(.0055, .005, .04)), browM, [sd * .045, .05, .107], [0, 0, sd * -1.45], [1, 1, .6]));
-    this.add(f, new THREE.SphereGeometry(.016, 16, 12), this.skin, [0, -.018, .118], null, [1, .8, .9]);
+    for (const sd of [-1, 1]) {
+      const b = new THREE.Group(); b.position.set(sd * .054, .06, .11); b.rotation.set(-.25, sd * .2, -sd * .1); f.add(b);
+      this.add(b, new THREE.TorusGeometry(.06, L.body === 'm' ? .0068 : .0052, 6, 18, PI * .24), browM, [0, -.06, 0], [0, 0, PI / 2 - PI * .12], [1, 1, .6]);
+      this.brows.push(b);
+    }
+    this.add(f, new THREE.SphereGeometry(.015, 16, 12), this.skin, [0, -.02, .119], null, [1.1, .85, .9]);
+    this.add(f, lathe(capP(.009, .012, .045)), this.skin, [0, .028, .108], [-.18, 0, 0], [1, 1, .9]);
+    for (const sd of [-1, 1]) this.add(f, new THREE.SphereGeometry(.009, 12, 8), this.skin, [sd * .012, -.024, .112]);
     const lipM = new THREE.MeshPhysicalMaterial({ color: L.lips, roughness: .3, clearcoat: .6 });
     this.lipU = this.add(f, new THREE.SphereGeometry(.023, 20, 10), lipM, [0, -.052, .104], null, [1.1, .32, .5]);
     this.lipL = this.add(f, new THREE.SphereGeometry(.022, 20, 10), lipM, [0, -.062, .102], null, [1, .4, .5]);
@@ -308,10 +319,10 @@ export class Avatar {
   }
   buildHair() {
     const L = this.look, h = this.j.head, st = L.hair;
-    const hm = new THREE.MeshPhysicalMaterial({ color: L.hairCol, roughness: .32, clearcoat: .9, clearcoatRoughness: .25, sheen: .6, sheenColor: new THREE.Color(L.hairCol).lerp(new THREE.Color('#fff'), .35), side: THREE.DoubleSide });
+    const hm = new THREE.MeshPhysicalMaterial({ color: L.hairCol, roughness: .38, clearcoat: .7, clearcoatRoughness: .3, sheen: .25, sheenColor: new THREE.Color(L.hairCol).lerp(new THREE.Color('#fff'), .15), side: THREE.DoubleSide });
     this.hairMat = hm;
     const g = new THREE.Group(); g.position.set(0, .12, 0); h.add(g); this.hair = g;
-    const cap = (r = .132, th = 1.75, tilt = -.45) => this.add(g, new THREE.SphereGeometry(r, 40, 24, 0, PI * 2, 0, th), hm, [0, .012, -.006], [tilt, 0, 0], [1, 1.04, 1.06]);
+    const cap = (r = .142, th = 1.75, tilt = -.45) => this.add(g, new THREE.SphereGeometry(r, 40, 24, 0, PI * 2, 0, th), hm, [0, .02, -.008], [tilt, 0, 0], [1, 1.04, 1.06]);
     const back = (len, r0 = .128, r1 = .16, arc = 1.25, wave = .01, front = 0) => {
       const geo = new THREE.CylinderGeometry(r0, r1, len, 40, 10, true, PI - PI * arc, PI * 2 * arc);
       const p = geo.attributes.position;
@@ -319,8 +330,8 @@ export class Avatar {
       geo.computeVertexNormals();
       return this.add(g, geo, hm, [0, .02 - len / 2, -.012], null, [1, 1, .95]);
     };
-    if (st === 'buzz') { cap(.126, 1.6, -.5); return; }
-    if (st === 'short') { cap(.134, 1.65, -.5); this.add(g, new THREE.SphereGeometry(.07, 20, 12), hm, [.03, .1, .07], [0, 0, .5], [1.4, .5, 1]); return; }
+    if (st === 'buzz') { cap(.132, 1.6, -.5); return; }
+    if (st === 'short') { cap(.14, 1.65, -.5); this.add(g, new THREE.SphereGeometry(.07, 20, 12), hm, [.03, .1, .07], [0, 0, .5], [1.4, .5, 1]); return; }
     if (st === 'afro') { this.add(g, new THREE.SphereGeometry(.2, 36, 24), hm, [0, .05, -.03], null, [1.05, .95, 1]); return; }
     cap();
     if (st === 'long' || st === 'curly' || st === 'bangs' || st === 'waves') {
