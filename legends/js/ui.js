@@ -102,17 +102,19 @@ function renderMenu() {
   if (app.busy) $('bStop').onclick = () => app.stop();
   else { $('bDay').onclick = () => { closePanel(); app.play('day'); }; $('bWeek').onclick = () => { closePanel(); app.play('week'); }; $('bDl').onclick = () => { closePanel(); app.play('deadline'); }; }
 }
+// Keep the "now" card just above the menu, however tall the menu ends up.
+{ const side = document.getElementById('side'); if (side && window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty('--sideH', side.offsetHeight + 'px')).observe(side); }
 const tile = (p, ti, tn, ts, big, badge) => `<button class="tile${big ? ' big' : ''}" data-p="${p}">${badge ? `<span class="badge">${badge}</span>` : ''}<div class="ti">${ti}</div><div class="tn">${tn}</div><div class="ts">${ts}</div></button>`;
 
 // ---------- panels ----------
 export function openPanel(name, st = {}) {
   panel = name; panelState = st;
   $('menu').innerHTML = '<div id="panel"><header><button class="back" id="pBack">‹</button><h2 id="pTitle"></h2><span id="pExtra"></span></header><div class="tabs" id="pTabs"></div><div class="body" id="pBody"></div></div>';
-  $('menu').style.display = 'block'; $('menu').style.position = 'relative';
+  $('menu').style.display = 'block'; $('menu').style.position = 'relative'; $('side').classList.add('open');
   $('pBack').onclick = closePanel;
   renderPanel();
 }
-export function closePanel() { panel = null; $('menu').style.display = ''; $('menu').style.position = ''; renderMenu(); }
+export function closePanel() { panel = null; $('menu').style.display = ''; $('menu').style.position = ''; $('side').classList.remove('open'); renderMenu(); }
 function tabs(list, key) {
   if (!panelState[key]) panelState[key] = list[0][0];
   $('pTabs').innerHTML = list.map(([k, n]) => `<button class="tab${panelState[key] === k ? ' on' : ''}" data-k="${k}">${n}</button>`).join('');

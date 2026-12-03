@@ -202,12 +202,23 @@ body[data-era="60s"] #cine::after,body[data-era="70s"] #cine::after{content:'';p
 /* portrait: artist on top, menu below */
 @media (orientation:portrait){
  #top{right:16px}
- #bottom{right:16px;bottom:calc(50vh + 10px)}
+ /* Portrait: a compact 3x2 menu docked at the bottom; the "now" card sits just above it (--sideH is measured in ui.js). */
+ #bottom{right:16px;bottom:calc(var(--sideH,300px) + max(12px,env(safe-area-inset-bottom)) + 10px)}
  #bottom #ticker{display:none}
- #side{left:12px;right:12px;width:auto;max-width:none;top:auto;height:calc(50vh - 4px)}
- #menu{grid-template-columns:1fr 1fr 1fr}
- .tile.big{grid-column:span 3}
+ #side{left:12px;right:12px;width:auto;max-width:none;top:auto;height:auto;gap:8px}
+ #side.open{height:min(62vh,62dvh)}
+ #menu{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:54px;gap:8px;flex:none}
+ body:has(#side.open) #bottom{display:none}
+ #side.open #menu{flex:1}
+ .tile{padding:8px 12px;border-radius:16px;justify-content:center}
+ .tile.big{grid-column:auto}
+ .tile .ti{display:none}
+ .tile .tn,.tile.big .tn{font-size:18px}
  .tile .ts{display:none}
+ .tile .badge{top:50%;right:10px;transform:translateY(-50%)}
+ #playRow{gap:8px}
+ #playRow .btn{padding:12px 8px;font-size:14.5px;white-space:nowrap}
+ #now{font-size:13.5px;padding:8px 12px}
  #title{align-items:flex-end;justify-content:center}
  #modal{align-items:flex-end;justify-content:center}
  #modal #crBox{max-height:56vh}
