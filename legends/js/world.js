@@ -24,6 +24,8 @@ export const FIXED_ACTS = {
 
 // Real festivals with their usual month and a set style.
 export const FESTIVALS = [
+  { name: 'SXSW', month: 3, day: 13, place: 'Austin, Texas', set: 'festnight', genres: ['pop', 'indie', 'rock', 'hiphop', 'rnb', 'country', 'edm', 'latin', 'kpop', 'afro'], min: 1e5 },
+  { name: 'Bonnaroo', month: 6, day: 12, place: 'Manchester, Tennessee', set: 'festival', genres: ['rock', 'indie', 'pop', 'country', 'hiphop', 'edm'], min: 6e5 },
   { name: 'Coachella', month: 4, day: 14, place: 'Indio, California', set: 'festival', genres: ['pop', 'indie', 'hiphop', 'rnb', 'edm', 'latin', 'rock'], min: 2e6 },
   { name: 'Stagecoach', month: 4, day: 26, place: 'Indio, California', set: 'festival', genres: ['country'], min: 5e5 },
   { name: 'Primavera Sound', month: 6, day: 1, place: 'Barcelona', set: 'festnight', genres: ['indie', 'pop', 'rock', 'edm'], min: 1e6 },

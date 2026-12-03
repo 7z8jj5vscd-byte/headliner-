@@ -1,7 +1,7 @@
 // Headless Rise playthrough: plan weeks, accept every offer, release when ready.
 import * as G from '../js/game.js';
 globalThis.localStorage = { getItem: () => null, setItem: () => {} };
-G.newRise({ name: 'Nova', genre: 'Pop', look: {}, home: 'Austin' });
+G.newRise({ name: 'Nova', genre: 'pop', look: {}, home: 'Austin' });
 const S = G.state(); const log = []; let days = 0;
 while (days < +(process.argv[2] || 730)) {
   if (G.D.dow(S.date) === 1 || days === 0) G.autoPlanWeek(G.D.monday(S.date));

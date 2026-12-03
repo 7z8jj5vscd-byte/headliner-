@@ -612,7 +612,7 @@ function riseMail(out) {
   for (const fe of FESTIVALS) {
     const date = `${y}-${String(fe.month).padStart(2, '0')}-${String(fe.day).padStart(2, '0')}`;
     const lead = D.diff(S.date, date);
-    if (lead > 35 && lead <= 42 && f >= fe.min * .3 && (fe.genres.includes(S.genre) || R() < .3)) {
+    if (lead > 35 && lead <= 42 && f >= fe.min * .08 && (fe.genres.includes(S.genre) || R() < .3)) {
       const slot = f >= fe.min * 2 ? 'Headliner' : f >= fe.min ? 'Main stage' : 'Afternoon slot';
       const pay = Math.round(f * (slot === 'Headliner' ? .6 : slot === 'Main stage' ? .25 : .08) + 5000);
       addMail(fe.name, `${fe.name} ${y}: ${slot}`, `${fe.name} in ${fe.place} wants you for a ${slot.toLowerCase()} on ${D.fmt(date)}. Pays ${fmtM(pay)}.`, 'offer', { type: 'festival', name: fe.name, date: freeDay(date), slot, pay, set: fe.set, label: `${fe.name} · ${slot}` });
