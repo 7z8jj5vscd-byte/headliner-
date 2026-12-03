@@ -322,7 +322,7 @@ function pYou(body) {
   } else {
     h += `<div class="card"><div class="kv"><span>Studio minigames</span><button class="btn ghost small" id="sMini">${S.settings.minigames ? 'On' : 'Off'}</button></div>
       <div class="kv"><span>Play speed</span><span>${[1, 2, 3].map(v => `<button class="btn ${S.settings.speed === v ? '' : 'ghost'} small spd" data-v="${v}">${v}x</button>`).join(' ')}</span></div></div>
-      <div class="card"><button class="btn ghost" id="sSave" style="width:100%">Save</button><button class="btn ghost" id="sTitle" style="width:100%;margin-top:8px">Save & back to title</button>
+      <div class="card"><button class="btn ghost" id="sHelp" style="width:100%;margin-bottom:8px">How to play</button><button class="btn ghost" id="sSave" style="width:100%">Save</button><button class="btn ghost" id="sTitle" style="width:100%;margin-top:8px">Save & back to title</button>
       ${S.mode === 'legend' ? `<button class="btn red" id="sRestart" style="width:100%;margin-top:8px">Restart this chapter</button>` : ''}</div>`;
   }
   body.innerHTML = h;
@@ -336,6 +336,7 @@ function pYou(body) {
     $('sMini').onclick = () => { S.settings.minigames = !S.settings.minigames; render(); };
     $('sSave').onclick = () => { G.save(); toast('Saved.', 'good'); };
     $('sTitle').onclick = () => { G.save(); closePanel(); app.U2.titleScreen(); };
+    $('sHelp').onclick = () => app.U2.howToPlay();
     if ($('sRestart')) $('sRestart').onclick = () => { if (confirm('Restart this chapter from the beginning?')) { const s = G.state(); G.newLegend(s.ch); closePanel(); app.applyLook(); render(); app.idleScene(); } };
   }
 }

@@ -23,10 +23,26 @@ export function titleScreen() {
     ${all.legend ? `<button class="tile" id="tCont"><div class="ti">Continue · Legends</div><div class="tn">${esc(all.legend.name)} · Ch. ${all.legend.ch}</div><div class="ts">${G.D.long(all.legend.date)} · Score ${Math.round(all.legend.score)}</div></button>` : ''}
     <button class="tile big" id="tLeg"><div class="ti">Story mode</div><div class="tn">Legends</div><div class="ts">Taylor Swift · 9 chapters, 2006–2025</div></button>
     <button class="tile${un.rise ? '' : ' lock'}" id="tRise"><div class="ti">${un.rise ? 'Create your own artist' : '🔒 Finish a Legends chapter to unlock'}</div><div class="tn">Rise</div><div class="ts">${all.rise ? 'Continue ' + esc(all.rise.name) + ' · ' + G.D.long(all.rise.date) : 'From open mics to stadiums'}</div></button>
+    <button class="btn ghost" id="tHelp" style="margin-top:4px">How to play</button>
   </div></div>`);
+  $('tHelp').onclick = () => howToPlay();
   if ($('tCont')) $('tCont').onclick = () => { G.load('legend'); startPlaying(); };
   $('tLeg').onclick = () => legendsMenu();
   $('tRise').onclick = () => { if (!un.rise) return toast('Finish any Legends chapter to unlock Rise.', 'bad'); if (all.rise) { riseChoice(); } else creator(); };
+}
+export function howToPlay() {
+  const m = modal(`<h2>How to play</h2>
+    <div class="muted small" style="line-height:1.55">
+    <p><b>1. Plan your week.</b> Open <b>Week</b>, tap a day and pick what you do: write, record, mix, rehearse, radio, TV, post, gigs, lessons or rest. Days with a star are fixed by the real calendar. <b>Auto-plan</b> fills the week for you.</p>
+    <p><b>2. Make the music.</b> Each album is a set of empty song slots. Writing days finish a song, and you name it and pick its theme, hook, structure and co-writer. Recording days end with a vocal take: tap when the line is in the green zone. Mix every song before its master deadline.</p>
+    <p><b>3. Hit the real dates.</b> The bar under the stats shows your next deadline. Masters, singles, rehearsals and tour plans all fall due on the real dates. Late work costs fans and career score every week it stays late.</p>
+    <p><b>4. Go on tour.</b> In <b>Live</b>, hire a band and dancers, pick the stage, set prices and build the setlist. Rehearse before opening night.</p>
+    <p><b>5. Use your phone.</b> Mail holds label, brand, TV and film offers. Social posts grow your followers, and the charts show how your songs are doing.</p>
+    <p><b>6. Play.</b> <b>Play day</b> runs one day, <b>Play week</b> runs to Sunday and <b>Skip ahead</b> runs to the next deadline or story moment. Drag the artist to spin them around.</p>
+    <p>Finish a chapter to get your grade. Finishing any chapter unlocks <b>Rise</b>, where you create your own artist.</p>
+    </div>
+    <button class="btn" id="hpOk" style="width:100%;margin-top:8px">Got it</button>`);
+  m.querySelector('#hpOk').onclick = () => closeModal();
 }
 function riseChoice() {
   closeAll();
