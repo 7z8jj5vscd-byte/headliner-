@@ -2,15 +2,20 @@
 import * as G from './game.js';
 import { ACTS, apps } from './world.js';
 import { ERA_LOOKS } from './data.js';
+import * as SFX from './sfx.js';
 import { SKINS, HAIR_STYLES, TOPS, BOTTOMS, SHOES, HATS } from './avatar.js';
 
 const $ = id => document.getElementById(id);
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let app, panel = null, panelState = {};
-export function init(a) { app = a; }
+export function init(a) {
+  app = a;
+  document.addEventListener('click', e => { if (e.target.closest('button')) SFX.play('click'); }, true);
+}
 
 export function toast(msg, kind = '') {
   const t = document.createElement('div'); t.className = 'toast ' + kind; t.textContent = msg;
+  if (kind === 'good') SFX.play('good'); else if (kind === 'bad') SFX.play('bad');
   $('toasts').appendChild(t); setTimeout(() => { t.style.transition = 'opacity .4s'; t.style.opacity = 0; setTimeout(() => t.remove(), 400); }, 3200);
   while ($('toasts').children.length > 4) $('toasts').firstChild.remove();
 }
@@ -321,6 +326,7 @@ function pYou(body) {
       <div class="lbl muted small" style="margin-top:8px">Extras</div><div class="opts"><button class="opt lt${L.glasses ? ' on' : ''}" data-k="glasses">Sunglasses</button><button class="opt lt${L.phones ? ' on' : ''}" data-k="phones">Headphones</button><button class="opt lt${L.bangs ? ' on' : ''}" data-k="bangs">Bangs</button><button class="opt lt${L.necklace ? ' on' : ''}" data-k="necklace">Necklace</button></div></div>`;
   } else {
     h += `<div class="card"><div class="kv"><span>Studio minigames</span><button class="btn ghost small" id="sMini">${S.settings.minigames ? 'On' : 'Off'}</button></div>
+      <div class="kv"><span>Sound effects</span><span><button class="btn ${SFX.soundOn() ? '' : 'ghost'} small" id="sSnd">${SFX.soundOn() ? 'On' : 'Off'}</button></span></div>
       <div class="kv"><span>Play speed</span><span>${[1, 2, 3].map(v => `<button class="btn ${S.settings.speed === v ? '' : 'ghost'} small spd" data-v="${v}">${v}x</button>`).join(' ')}</span></div></div>
       <div class="card"><button class="btn ghost" id="sHelp" style="width:100%;margin-bottom:8px">How to play</button><button class="btn ghost" id="sSave" style="width:100%">Save</button><button class="btn ghost" id="sTitle" style="width:100%;margin-top:8px">Save & back to title</button>
       ${S.mode === 'legend' ? `<button class="btn red" id="sRestart" style="width:100%;margin-top:8px">Restart this chapter</button>` : ''}</div>`;
@@ -332,6 +338,7 @@ function pYou(body) {
   on('.lt', el => { L[el.dataset.k] = !L[el.dataset.k]; relook(); });
   on('.era', el => { S.look = Object.assign({}, ERA_LOOKS[el.dataset.n]); relook(); });
   on('.spd', el => { S.settings.speed = +el.dataset.v; });
+  if ($('sSnd')) $('sSnd').onclick = () => { SFX.setSound(!SFX.soundOn()); render(); };
   if ($('sMini')) {
     $('sMini').onclick = () => { S.settings.minigames = !S.settings.minigames; render(); };
     $('sSave').onclick = () => { G.save(); toast('Saved.', 'good'); };

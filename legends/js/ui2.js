@@ -4,6 +4,7 @@ import { THEMES, ANGLES, STRUCTURES, GENRES, HOMETOWNS, apps, FAN_LINES } from '
 import { PEOPLE, ERA_LOOKS } from './data.js';
 import { defaultLook, SKINS, HAIR_STYLES, TOPS, BOTTOMS, SHOES, HATS } from './avatar.js';
 import { esc, toast, render, showHUD, closePanel } from './ui.js';
+import * as SFX from './sfx.js';
 
 const $ = id => document.getElementById(id);
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -130,7 +131,7 @@ function creator() {
 export async function cinematic(o) {
   const st = app.stage;
   const prevSet = st.curKey;
-  showHUD(false); closePanel();
+  showHUD(false); closePanel(); SFX.play('whoosh');
   st.clearNPCs();
   st.setSet(o.set || 'street'); st.setFrame('event', o.frame || {}); st.artist.setAnim(o.anim || 'idle'); st.artistYaw = 0;
   (o.who || []).forEach((w, i) => { const p = PEOPLE[w]; if (p) st.addNPC(p.look, i % 2 ? -1.25 : 1.25, -.25, i % 2 ? .55 : -.55, 'talk'); });
@@ -180,7 +181,7 @@ async function awardEvent(ev) {
 }
 export async function showNight(sh) {
   const t = sh.tour, first = t.shows.filter(x => x.done).length === 1;
-  app.stage.setCrowdEnergy(sh.rating / 100);
+  app.stage.setCrowdEnergy(sh.rating / 100); setTimeout(() => SFX.play('crowd', sh.rating / 100), 600);
   await cinematic({
     set: t.venue === 'stadium' ? 'stadium' : t.venue === 'festival' ? 'festival' : 'arena', anim: t.kind === 'opener' ? 'guitar' : 'sing', frame: { yaw: Math.PI * .85, h: 1.5, dist: 6.5 }, yaw: -.6, zoom: .2,
     kicker: first ? 'Opening night' : 'Tonight', title: `${t.name} · ${sh.city}`,
@@ -253,7 +254,7 @@ export function takeModal(song) {
     $('tkTap').onclick = () => {
       const d = Math.abs(x - c0), acc = d < w / 6 ? 1 : d < w / 2 ? .75 - (d - w / 6) / (w / 3) * .3 : Math.max(0, .35 - d * 1.5);
       takes.push(acc); $('tkR').innerHTML = takes.map(a => `<b style="color:${a > .9 ? 'var(--good)' : a > .5 ? 'var(--ice)' : 'var(--bad)'}">${a > .9 ? 'Perfect' : a > .5 ? 'Good' : 'Off'}</b>`).join(' · ');
-      sp *= 1.15;
+      sp *= 1.15; SFX.play(acc > .5 ? 'hit' : 'bad');
       if (takes.length >= 3) { const best = takes.sort((a, b) => b - a).slice(0, 2); setTimeout(() => done((best[0] + best[1]) / 2), 500); }
       else $('tkS').textContent = `Take ${takes.length + 1} of 3`;
     };
@@ -284,7 +285,7 @@ export async function releaseFlow(p) {
   G.save();
 }
 export async function chapterEnd(res) {
-  G.save();
+  G.save(); SFX.play('fanfare');
   await new Promise(done => {
     const nxt = G.CHAPTERS[res.ch];
     const m = modal(`<div class="row sb"><div><div class="muted small">Chapter ${res.ch} complete</div><h2>${esc(res.title)}</h2></div><div class="grade">${res.grade}</div></div>
