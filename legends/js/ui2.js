@@ -99,7 +99,8 @@ function creator() {
   const box = el(`<div id="modal" style="background:none;pointer-events:none"><div class="box" style="pointer-events:auto" id="crBox"></div></div>`);
   const cols = ['#ffffff', '#1a1a1a', '#e84a5f', '#ff8a3a', '#f2c14a', '#5ee6a0', '#4ab6ff', '#7a5aff', '#ff7aa2', '#c8a8f0', '#8a5a34', '#6a5a52'];
   const draw = () => {
-    const row = (lbl, key, list) => `<div class="lbl">${lbl}</div><div class="opts">${list.map(v => `<button class="opt ck${L[key] === v ? ' on' : ''}" data-k="${key}" data-v="${v}">${v}</button>`).join('')}</div>`;
+    const NAMES = { f: 'Feminine', m: 'Masculine' };
+    const row = (lbl, key, list) => `<div class="lbl">${lbl}</div><div class="opts">${list.map(v => `<button class="opt ck${L[key] === v ? ' on' : ''}" data-k="${key}" data-v="${v}">${NAMES[v] || v}</button>`).join('')}</div>`;
     const cRow = (lbl, key, list = cols) => `<div class="lbl">${lbl}</div><div class="row" style="flex-wrap:wrap;gap:6px">${list.map(c => `<button class="sw cc${L[key] === c ? ' on' : ''}" data-k="${key}" data-v="${c}" style="background:${c}"></button>`).join('')}</div>`;
     $('crBox').innerHTML = `<h2>Create your artist</h2><div class="muted small">Rise mode: your own career, from open mics up.</div>
       <div class="lbl">Stage name</div><input class="txt" id="crName" maxlength="28" placeholder="Your stage name" value="${esc(o.name)}">

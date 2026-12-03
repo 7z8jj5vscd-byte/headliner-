@@ -529,7 +529,7 @@ export class Stage {
     if (mode === 'side') Object.assign(f, land ? { shiftX: .2, shiftY: -.09, dist: 5.4, h: 1.0, look: .93, fov: 30 } : { shiftX: 0, shiftY: .06, dist: 9.2, h: 1.25, look: .95, fov: 30 });
     else if (mode === 'event') Object.assign(f, land ? { shiftX: 0, shiftY: .02, dist: 5.6, h: 1.25, look: 1.0, fov: 32 } : { shiftX: 0, shiftY: .1, dist: 7.0, h: 1.3, look: 1.0, fov: 34 });
     else if (mode === 'close') Object.assign(f, land ? { shiftX: .18, shiftY: 0, dist: 2.4, h: 1.45, look: 1.4, fov: 30 } : { shiftX: 0, shiftY: .12, dist: 2.8, h: 1.45, look: 1.38, fov: 30 });
-    else if (mode === 'creator') Object.assign(f, land ? { shiftX: .2, shiftY: 0, dist: 4.4, h: 1.0, look: .93, fov: 30 } : { shiftX: 0, shiftY: .06, dist: 8.4, h: 1.2, look: .95, fov: 30 });
+    else if (mode === 'creator') Object.assign(f, land ? { shiftX: .2, shiftY: 0, dist: 4.4, h: 1.0, look: .93, fov: 30 } : { shiftX: 0, shiftY: .27, dist: 9.6, h: 1.2, look: .95, fov: 30 });
     Object.assign(f, opt);
     this.frameMode = mode;
     this.resize();
