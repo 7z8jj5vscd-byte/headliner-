@@ -459,6 +459,7 @@ export function doRelease(p, how) { // how: 'full' | 'cut' | 'delay'
     if (S.label.done < S.label.albums) riseLabelProject(S.label.done + 1);
     else { addMail(S.label.name, 'Contract complete', `That's every album we signed you for. You're a free agent now.`, 'label'); S.label = null; }
   }
+  else if (S.mode === 'rise' && !openProjects().length) addMail('Your manager', 'What comes next?', `${p.title} is out. Keep playing gigs and posting while you plan the next one: open Studio and tap New release to set its size and date.`, 'story');
   const avgQ = ss.reduce((a, s) => a + s.q, 0) / Math.max(1, ss.length);
   const short = how === 'cut' ? .85 : 1;
   let units, perf;
