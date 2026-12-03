@@ -26,9 +26,15 @@ export function setNow(label, text) {
 export function showHUD(on) { $('hud').classList.toggle('hidden', !on); }
 
 // ---------- HUD ----------
+// A color grade by decade, so a 1967 TV studio does not look like a 2025 one.
+export function eraFilter(y) {
+  return y < 1975 ? 'sepia(.38) saturate(.8) contrast(.94) brightness(1.03)' : y < 1985 ? 'sepia(.12) saturate(1.12) contrast(1.03)'
+    : y < 1995 ? 'saturate(1.3) contrast(1.06) hue-rotate(5deg)' : y < 2005 ? 'saturate(.92) contrast(1.06) brightness(1.02)' : 'none';
+}
 export function render() {
   const S = G.state(); if (!S) return;
   const y = G.D.year(S.date), ap = apps(y);
+  { const cv = $('c'), f = eraFilter(y); if (cv && cv.style.filter !== f) cv.style.filter = f; document.body.dataset.era = y < 1975 ? '60s' : y < 1985 ? '70s' : y < 1995 ? '80s' : y < 2005 ? '90s' : 'now'; }
   const ch = S.mode === 'legend' ? G.CHAPTERS[S.ch - 1] : null;
   $('chapChip').innerHTML = ch ? `Ch. ${ch.n} · <b>${esc(ch.title)}</b>` : `<b>${S.slot === 'encore' ? 'Encore' : 'Rise'}</b> · ${esc(S.name)}${S.hof ? ' ★' : ''}`;
   $('eraChip').innerHTML = S.mode === 'legend' ? esc(S.name) : esc(S.label ? S.label.name : 'Independent');

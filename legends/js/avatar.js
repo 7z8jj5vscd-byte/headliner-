@@ -332,6 +332,22 @@ export class Avatar {
     };
     if (st === 'buzz') { cap(.132, 1.6, -.5); return; }
     if (st === 'short') { cap(.14, 1.65, -.5); this.add(g, new THREE.SphereGeometry(.07, 20, 12), hm, [.03, .1, .07], [0, 0, .5], [1.4, .5, 1]); return; }
+    if (L.body === 'm' && st === 'curly') { // tight curls close to the head
+      cap(.146, 1.7, -.5);
+      for (let i = 0; i < 46; i++) { const u = i / 46, th = .25 + u * 1.25, ph = i * 2.4; // golden-angle spread over the top and back
+        const x = s(th) * s(ph) * .148, y = c(th) * .15 + .02, z = s(th) * c(ph) * .15 - .01; if (z > .07 && y < .1) continue;
+        this.add(g, new THREE.SphereGeometry(.03, 10, 8), hm, [x, y, z]); }
+      return;
+    }
+    if (L.body === 'm' && st === 'braids') { // cornrows: a tight cap with ridges running front to back
+      cap(.142, 1.62, -.5);
+      for (let i = 0; i < 7; i++) { const x = (i - 3) * .036;
+        this.add(g, new THREE.TorusGeometry(.139 * Math.sqrt(1 - (x / .15) ** 2), .009, 6, 30, PI * .8), hm, [x, .02, -.008], [0, PI / 2, 0], [1, 1.04, 1.06]); }
+      return;
+    }
+    if (L.body === 'm' && st === 'long') { // shoulder length, tucked behind the ears
+      cap(.146, 1.72, -.45); back(.15, .134, .142, .5, .006); return;
+    }
     if (st === 'afro') { cap(.145, 1.7, -.5); this.add(g, new THREE.SphereGeometry(.19, 36, 24), hm, [0, .1, -.07], [-.3, 0, 0], [1.05, .8, .85]); return; }
     cap();
     if (st === 'long' || st === 'curly' || st === 'bangs' || st === 'waves') {
@@ -461,6 +477,8 @@ export class Avatar {
     }
     const ya = a.y || 0, yb = b.y || 0;
     this.body.position.y = ya + (yb - ya) * w;
+    const xa = a.x || 0, xb = b.x || 0; this.body.position.x = xa + (xb - xa) * w;
+    const ra = a.ry || 0, rb = b.ry || 0; this.body.rotation.y = ra + (rb - ra) * w;
     // face
     const mo = (a.mouth || 0) + ((b.mouth || 0) - (a.mouth || 0)) * w;
     this.mouth += (mo - this.mouth) * Math.min(1, dt * 12);
@@ -515,6 +533,15 @@ const CLIPS = {
   relax: t => merge(idle(t * .6, .5), { shL: [-.15, 0, 2.6], elL: [-.2, 0, 2.0], shR: [-.15, 0, -2.6], elR: [-.2, 0, -2.0], head: [-.15, s(t * .3) * .1, 0], chest: [-.06, 0, 0] }),
   shrug: t => merge(idle(t, .5), { shL: [-.3, 0, .5], elL: [-1.2, -.5, 0], shR: [-.3, 0, -.5], elR: [-1.2, .5, 0], head: [0, 0, .15], mouth: .1 }),
   clap: t => { const q = s(t * 9); return merge(idle(t, .6), { shL: [-.9, 0, .1 + q * .12], elL: [-.9, 0, -.7], shR: [-.9, 0, -.1 - q * .12], elR: [-.9, 0, .7], mouth: .4 }); },
+  moonwalk: t => { const q = t * 3.2, k = s(q); // glide: one heel up, the other foot slides back, then swap
+    return merge(idle(t, .3), { x: s(t * .55) * .45, hips: [0, 0, k * .04], spine: [.04, 0, 0], chest: [.03, 0, 0], head: [-.05, .35, 0],
+      thL: [-.12 * Math.max(0, k), 0, 0], knL: [.55 * Math.max(0, k), 0, 0], ftL: [-.5 * Math.max(0, k), 0, 0],
+      thR: [-.12 * Math.max(0, -k), 0, 0], knR: [.55 * Math.max(0, -k), 0, 0], ftR: [-.5 * Math.max(0, -k), 0, 0],
+      shL: [.1, 0, .25], elL: [-.3, 0, 0], shR: [.1, 0, -.25], elR: [-.3, 0, 0] }); },
+  freeze: t => ({ hips: [0, .25, 0], chest: [0, -.1, 0], head: [-.12, -.25, 0], neck: [0, 0, 0], shL: [.05, 0, .4], elL: [-.15, 0, 0], haL: [0, 0, .2],
+    shR: [-.2, 0, -.55], elR: [-1.2, 0, .2], haR: [0, 0, 0], thL: [0, 0, -.12], thR: [0, 0, .12], knL: [0, 0, 0], knR: [0, 0, 0], y: 0, mouth: 0 }),
+  spin: t => merge(idle(t), { ry: (t * 5) % (PI * 2), shL: [-.2, 0, 1.4], shR: [-.2, 0, -1.4], elL: [-.3, 0, 0], elR: [-.3, 0, 0], head: [-.1, 0, 0] }),
+  point: t => merge(idle(t, .8), { shR: [-1.6, 0, -.35], elR: [-.1, 0, 0], haR: [0, 0, 0], shL: [.05, 0, .35], head: [-.1, -.1, 0], chest: [0, -.15, 0], mouth: .5 + s(t * 6) * .2, props: ['mic'] }),
   sad: t => merge(idle(t * .5, .3), { head: [.4, 0, 0], neck: [.2, 0, 0], chest: [.12, 0, 0], shL: [.1, 0, .08], shR: [.1, 0, -.08] }),
 };
 export const ANIMS = Object.keys(CLIPS);

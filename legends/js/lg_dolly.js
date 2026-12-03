@@ -15,7 +15,7 @@ const D1 = {
   goals: [{ id: 'dtv1', act: 'tv', n: 6, by: '1968-12-31', label: 'Six TV show appearances' }, { id: 'dradio1', act: 'radio', n: 6, by: '1970-12-31', label: 'Six radio visits' }],
   tours: [{ id: 'porterroad', name: 'On the road with the TV show', kind: 'opener', open: '1968-06-07', end: '1968-08-30', cities: SOUTH, rehearse: 3, cap: 3000 }],
   events: [
-    { id: 'dporter', date: '1967-09-04', set: 'tv', title: 'The TV show', who: ['porter'], lines: ['A country TV host with a weekly show wants you as his new girl singer and duet partner.', 'His audience misses the singer you are replacing.'],
+    { id: 'dporter', date: '1967-09-04', set: 'tv', anim: 'guitar', title: 'The TV show', who: ['porter'], lines: ['A country TV host with a weekly show wants you as his new girl singer and duet partner.', 'His audience misses the singer you are replacing.'],
       choices: [{ t: 'Take it and win them over', fx: { score: 45, fans: 20, flag: 'porter' }, then: 'It takes a while, but the audience comes around.' }, { t: 'Stay solo and keep writing', fx: { score: 5 } }],
       fact: 'In 1967 she joined The Porter Wagoner Show, replacing Norma Jean, and began years of duets with Porter Wagoner.' },
     { id: 'dopry', date: '1969-01-04', set: 'theater', title: 'The Grand Ole Opry', lines: ['The most famous country stage in the world invites you to become a member.'],
@@ -123,7 +123,7 @@ const D6 = {
     { id: 'puretour', name: 'Pure & Simple Tour', kind: 'headline', open: '2016-06-03', end: '2016-12-10', cities: US.slice(0, 36), rehearse: 14, cap: 12000, price: 110, venue: 'arena' },
   ],
   events: [
-    { id: 'dglasto', date: '2014-06-29', set: 'festival', title: 'Glastonbury · The Legends slot', lines: ['Sunday afternoon at the biggest festival in Britain. One of the biggest crowds the festival has seen.'],
+    { id: 'dglasto', date: '2014-06-29', set: 'festival', anim: 'guitar', title: 'Glastonbury · The Legends slot', lines: ['Sunday afternoon at the biggest festival in Britain. One of the biggest crowds the festival has seen.'],
       choices: [{ t: 'Bring sparkle, jokes and every hit', fx: { score: 50, fans: 12 } }, { t: 'A quieter acoustic set', fx: { score: 30, fans: 6 } }],
       fact: 'Her Legends slot at Glastonbury in June 2014 drew one of the biggest crowds in the festival\'s history.' },
     { id: 'drockhall', date: '2022-11-05', set: 'awards', title: 'The Rock & Roll Hall of Fame', lines: ['You are nominated for the Rock & Roll Hall of Fame. You don\'t think you have earned it as a rock artist.'],

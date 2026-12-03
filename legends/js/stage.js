@@ -521,13 +521,47 @@ export class Stage {
     this.rim.color.set(st.rim[0]); this.rim.intensity = st.rim[1];
     this.blurTarget = st.blur;
   }
+  // Event effects: confetti, a spotlight on the artist, a crowd in the foreground, sweeping light beams.
+  setFX(list = []) {
+    if (this.fx) { this.actors.remove(this.fx.g); this.fx.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); this.fx = null; }
+    this.hemi.intensity = this.cur ? this.cur.hemi[2] : 1;
+    if (!list.length) return;
+    const g = new THREE.Group(), fx = { g, list, parts: [] }; this.actors.add(g); this.fx = fx;
+    if (list.includes('spot')) {
+      const geo = new THREE.CylinderGeometry(.35, 1.1, 7, 32, 1, true); geo.translate(0, -3.5, 0);
+      const cone = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: new THREE.Color('#fff2d8').multiplyScalar(.035), alphaMap: beamTex(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      cone.position.set(0, 7, -.6); g.add(cone);
+      const pool = new THREE.Mesh(new THREE.CircleGeometry(.9, 40), new THREE.MeshBasicMaterial({ color: '#fff4dc', transparent: true, opacity: .1, depthWrite: false }));
+      pool.rotation.x = -PI / 2; pool.position.y = .008; g.add(pool);
+      this.hemi.intensity *= .7;
+    }
+    if (list.includes('lights')) fx.beams = beams(g, [[-3.5, 6, -3, .35, .5], [3.5, 6, -3, .35, -.5], [-1.5, 6.5, -4, .2, .25], [1.5, 6.5, -4, .2, -.25]], '#6a4aa0');
+    if (list.includes('crowd')) { fx.crowd = new Crowd(g, 110, [-3.6, 3.6, 2.3, 3.6], { scale: .42, phones: .08, colors: ['#1a1a2a', '#2a2240', '#22283a', '#3a2a4a', '#141a28'] }); }
+    if (list.includes('confetti')) {
+      const n = 420, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), cc = new THREE.Color(), pal = ['#ffd24a', '#ff4ad5', '#4affd2', '#4a7aff', '#ffffff', '#ff7a3a'];
+      fx.conf = []; for (let i = 0; i < n; i++) { fx.conf.push({ x: (R() - .5) * 6, y: 2 + R() * 4.5, z: (R() - .5) * 3, v: .4 + R() * .6, ph: R() * 6 }); cc.set(pal[i % pal.length]); col.set([cc.r, cc.g, cc.b], i * 3); }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      fx.points = new THREE.Points(geo, new THREE.PointsMaterial({ size: .07, vertexColors: true })); fx.points.frustumCulled = false; g.add(fx.points);
+    }
+    this.updateFX(0);
+  }
+  updateFX(dt) {
+    const fx = this.fx; if (!fx) return;
+    if (fx.crowd) fx.crowd.update(this.t);
+    if (fx.beams) fx.beams.forEach((b, i) => { b.rotation.z = b.userData.base[1] + s(this.t * .8 + i) * .35; b.rotation.x = b.userData.base[0] + s(this.t * .6 + i * 2) * .15; });
+    if (fx.points) {
+      const p = fx.points.geometry.attributes.position;
+      fx.conf.forEach((c, i) => { c.y -= c.v * dt; if (c.y < 0) c.y = 4 + R() * 2; p.setXYZ(i, c.x + s(this.t * 1.5 + c.ph) * .15, c.y, c.z); });
+      p.needsUpdate = true;
+    }
+  }
   setCrowdEnergy(e) { if (this.cur && this.cur.crowd) this.cur.crowd.forEach(c => c.energy = e); }
   // framing presets: 'side' (artist on the left, menu on the right), 'center', 'event'
   setFrame(mode, opt = {}) {
     const land = innerWidth > innerHeight;
     const f = this.frame; f.yaw = 0;
     if (mode === 'side') Object.assign(f, land ? { shiftX: .2, shiftY: -.09, dist: 5.4, h: 1.0, look: .93, fov: 30 } : { shiftX: 0, shiftY: .06, dist: 9.2, h: 1.25, look: .95, fov: 30 });
-    else if (mode === 'event') Object.assign(f, land ? { shiftX: 0, shiftY: .02, dist: 5.6, h: 1.25, look: 1.0, fov: 32 } : { shiftX: 0, shiftY: .1, dist: 7.0, h: 1.3, look: 1.0, fov: 34 });
+    else if (mode === 'event') Object.assign(f, land ? { shiftX: 0, shiftY: .13, dist: 4.9, h: 1.2, look: 1.02, fov: 32 } : { shiftX: 0, shiftY: .1, dist: 9.4, h: 1.25, look: 1.05, fov: 34 });
     else if (mode === 'close') Object.assign(f, land ? { shiftX: .18, shiftY: 0, dist: 2.4, h: 1.45, look: 1.4, fov: 30 } : { shiftX: 0, shiftY: .12, dist: 2.8, h: 1.45, look: 1.38, fov: 30 });
     else if (mode === 'creator') Object.assign(f, land ? { shiftX: .2, shiftY: 0, dist: 4.4, h: 1.0, look: .93, fov: 30 } : { shiftX: 0, shiftY: .27, dist: 9.6, h: 1.2, look: .95, fov: 30 });
     Object.assign(f, opt);
@@ -553,6 +587,7 @@ export class Stage {
     if (document.hidden) return;
     if (this.artist) { this.artist.update(dt); }
     for (const n of this.npcs) n.update(dt);
+    this.updateFX(dt);
     if (this.cur) { this.cur.update && this.cur.update(this.t); if (this.cur.crowd) this.cur.crowd.forEach(c => c.update(this.t)); }
     // camera
     const f = this.frame;

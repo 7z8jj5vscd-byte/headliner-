@@ -16,7 +16,7 @@ const Q1 = {
   goals: [{ id: 'qfol1', followers: 300000, by: '2009-06-30', label: 'Reach 300K followers' }, { id: 'qgig1', act: 'gig', n: 6, by: '2008-12-31', label: 'Play 6 Toronto shows' }],
   tours: [{ id: 'amw', name: 'Guest on America\'s Most Wanted Tour', kind: 'opener', open: '2009-07-07', end: '2009-08-31', cities: US.slice(0, 18), rehearse: 3, cap: 15000 }],
   events: [
-    { id: 'qwayne', date: '2008-06-02', set: 'office', title: 'A call from a rap superstar', who: ['wayne'], lines: ['A rap superstar heard your mixtape and wants you to fly to Houston and join him on tour.'],
+    { id: 'qwayne', date: '2008-06-02', set: 'office', anim: 'phone', title: 'A call from a rap superstar', who: ['wayne'], lines: ['A rap superstar heard your mixtape and wants you to fly to Houston and join him on tour.'],
       choices: [{ t: 'Get on the plane', fx: { score: 45, fans: 10, hype: 10 } }, { t: 'Stay home and finish school', fx: { score: 5 } }],
       fact: 'In 2008 Lil Wayne heard his music and invited him to Houston to join his tour.' },
     { id: 'qsign', date: '2009-06-29', set: 'office', title: 'The bidding war', who: ['wayne', 'exec'], lines: ['Every major label wants you after your free mixtape. Your mentor\'s label makes an offer.'],
@@ -100,7 +100,7 @@ const Q5 = {
   goals: [{ id: 'qsoc5', act: 'social', n: 20, by: '2020-12-31', label: 'Post 20 times' }, { id: 'qreh5', act: 'rehearse', n: 14, by: '2023-07-01', label: 'Rehearse 14 days for It\'s All a Blur' }],
   tours: [{ id: 'blur', name: 'It\'s All a Blur Tour', kind: 'headline', open: '2023-07-05', end: '2023-10-09', cities: NA.slice(0, 44), rehearse: 18, cap: 19000, price: 200, venue: 'arena' }],
   events: [
-    { id: 'qtoosie', date: '2020-04-03', set: 'home', title: 'A dance for lockdown', lines: ['Everyone is stuck at home. A song that comes with its own simple dance could spread fast.'],
+    { id: 'qtoosie', date: '2020-04-03', set: 'home', anim: 'dance', title: 'A dance for lockdown', lines: ['Everyone is stuck at home. A song that comes with its own simple dance could spread fast.'],
       choices: [{ t: 'Film the dance in your empty house', fx: { score: 40, fans: 12, hype: 15 } }, { t: 'Wait for the album', fx: { score: 5 } }],
       fact: '"Toosie Slide" came with its own dance and debuted at number one in April 2020.' },
   ],

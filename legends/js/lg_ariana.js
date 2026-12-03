@@ -28,7 +28,7 @@ const R2 = {
   goals: [{ id: 'rvid2', act: 'video', n: 3, by: '2014-12-31', label: 'Shoot 3 music videos' }, { id: 'rreh2', act: 'rehearse', n: 12, by: '2015-02-15', label: 'Rehearse 12 days for The Honeymoon Tour' }],
   tours: [{ id: 'honeymoon', name: 'The Honeymoon Tour', kind: 'headline', open: '2015-02-18', end: '2015-10-30', cities: [...US.slice(0, 30), ...WORLD.slice(0, 16)], rehearse: 16, cap: 14000, price: 80, venue: 'arena' }],
   events: [
-    { id: 'rvma14', date: '2014-08-24', set: 'awards', title: 'VMAs · Opening performance', lines: ['You open the show the night before your album comes out.'],
+    { id: 'rvma14', date: '2014-08-24', set: 'awards', anim: 'dance', fx: ['lights', 'spot'], title: 'VMAs · Opening performance', lines: ['You open the show the night before your album comes out.'],
       choices: [{ t: 'A big, bright opener', fx: { score: 40, fans: 10, hype: 12 } }, { t: 'Something smaller and vocal', fx: { score: 25, fans: 6 } }],
       fact: 'She opened the 2014 MTV VMAs, the night before My Everything was released.' },
   ],
@@ -60,7 +60,7 @@ const R4 = {
   tours: [{ id: 'swt', name: 'Sweetener World Tour', kind: 'headline', open: '2019-03-18', end: '2019-12-22', cities: [...US.slice(0, 34), ...WORLD.slice(0, 22)], rehearse: 20, cap: 17000, price: 120, venue: 'arena' }],
   events: [
     { id: 'rgrammy19', date: '2019-02-10', set: 'awards', title: 'Grammys · Best Pop Vocal Album', award: { name: 'Best Pop Vocal Album', base: .7, album: 'sw' }, lines: ['Sweetener is nominated.'], fact: 'Sweetener won Best Pop Vocal Album at the 2019 Grammys, her first Grammy.' },
-    { id: 'rcoach', date: '2019-04-14', set: 'festnight', title: 'Coachella · Headliner', lines: ['You headline the festival\'s final night, one of the youngest headliners ever.'],
+    { id: 'rcoach', date: '2019-04-14', set: 'festnight', anim: 'dance', title: 'Coachella · Headliner', lines: ['You headline the festival\'s final night, one of the youngest headliners ever.'],
       choices: [{ t: 'Bring out surprise guests', fx: { score: 45, fans: 10, hype: 10 } }, { t: 'Keep the focus on your songs', fx: { score: 35, fans: 8 } }],
       fact: 'She headlined Coachella in April 2019, one of the youngest headliners in the festival\'s history.' },
   ],

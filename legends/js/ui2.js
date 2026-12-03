@@ -15,7 +15,7 @@ function el(html, parent = document.body) { const d = document.createElement('di
 
 // ---------- title ----------
 export function titleScreen() {
-  showHUD(false); closeAll();
+  showHUD(false); closeAll(); { const cv = $('c'); if (cv) cv.style.filter = 'none'; }
   const all = G.loadAll(), un = all.unlocked || { rise: false };
   const last = all.lg && all.last && all.lg[all.last];
   const st = app.stage; st.clearNPCs(); st.setArtist(defaultLook(last ? last.look : ERA_LOOKS[1])); st.setSet('street'); st.setFrame('creator'); st.artist.setAnim('pose');
@@ -155,8 +155,8 @@ export async function cinematic(o) {
   const prevSet = st.curKey;
   showHUD(false); closePanel(); SFX.play('whoosh');
   st.clearNPCs();
-  st.setSet(o.set || 'street'); st.setFrame('event', o.frame || {}); st.artist.setAnim(o.anim || 'idle'); st.artistYaw = 0;
-  (o.who || []).forEach((w, i) => { const p = PEOPLE[w]; if (p) st.addNPC(p.look, i % 2 ? -1.25 : 1.25, -.25, i % 2 ? .55 : -.55, 'talk'); });
+  st.setSet(o.set || 'street'); st.setFrame('event', o.frame || {}); st.artist.setAnim(o.anim || 'idle'); st.artistYaw = 0; st.setFX(o.fx || []);
+  { const dx = innerWidth > innerHeight ? 1.25 : .82; (o.who || []).forEach((w, i) => { const p = PEOPLE[w]; if (p) st.addNPC(p.look, i % 2 ? -dx : dx, -.25, i % 2 ? .55 : -.55, 'talk'); }); }
   if ((o.who || []).length) st.artistYaw = .35;
   st.dolly(o.zoom ?? .3, o.yaw ?? .3, 3);
   const c = el(`<div id="cine"><div class="lb"></div><div class="ttl"><small>${esc(o.kicker || '')}</small>${esc(o.title || '')}</div><div class="mid"></div><div class="lb"></div></div>`);
@@ -170,11 +170,11 @@ export async function cinematic(o) {
       mid.querySelectorAll('.ch').forEach(b => b.onclick = e => { e.stopPropagation(); res(o.choices[+b.dataset.i]); });
     });
     const out = o.onChoice ? o.onChoice(result) : null;
-    if (out) { if (out.anim) st.artist.setAnim(out.anim); await say(`${out.text ? esc(out.text) + '<br>' : ''}<span style="color:var(--ice);font-weight:800">${esc((out.fx || []).join(' · '))}</span>`); }
+    if (out) { if (out.anim) st.artist.setAnim(out.anim); if (out.stageFx) st.setFX(out.stageFx); await say(`${out.text ? esc(out.text) + '<br>' : ''}<span style="color:var(--ice);font-weight:800">${esc((out.fx || []).join(' · '))}</span>`); }
   }
   if (o.after) await o.after(say, st, mid);
   if (o.fact) await say(`<b>What really happened:</b> ${esc(o.fact)}`, 'fact');
-  c.remove(); st.clearNPCs(); st.artistYaw = 0;
+  c.remove(); st.clearNPCs(); st.setFX([]); st.artistYaw = 0;
   showHUD(true); st.setFrame('side'); if (prevSet) st.setSet(prevSet);
   render();
   return result;
@@ -183,19 +183,21 @@ export async function cinematic(o) {
 export async function storyEvent(ev) {
   if (ev.award) return awardEvent(ev);
   const S = G.state();
+  const big = ['stadium', 'festival', 'festnight', 'arena'].includes(ev.set), lit = ['awards', 'tv', 'theater'].includes(ev.set);
+  const fx = ev.fx || (big ? ['crowd', 'lights'] : lit ? ['spot'] : []);
   await cinematic({
-    set: ev.set, anim: 'idle', who: ev.who, kicker: G.D.fmt(ev.date, { month: 'long', day: 'numeric', year: 'numeric' }), title: ev.title, lines: ev.lines, fact: ev.fact,
-    choices: ev.choices, onChoice: c => { const fx = G.applyFx(c.fx, ev); const pos = (c.fx.score || 0) >= 0; return { text: c.then, fx, anim: pos ? 'cheer' : 'shrug' }; },
+    set: ev.set, anim: ev.anim || (big ? 'sing' : ev.set === 'tv' ? 'talk' : 'idle'), who: ev.who, fx, kicker: G.D.fmt(ev.date, { month: 'long', day: 'numeric', year: 'numeric' }), title: ev.title, lines: ev.lines, fact: ev.fact,
+    choices: ev.choices, onChoice: c => { const out = G.applyFx(c.fx, ev), sc = c.fx.score || 0; return { text: c.then, fx: out, anim: c.anim || (sc >= 40 ? ev.winAnim || 'cheer' : sc >= 0 ? 'wave' : 'shrug'), stageFx: sc >= 40 && (big || lit) ? fx.concat(['confetti']) : null }; },
   });
   G.save();
 }
 async function awardEvent(ev) {
   await cinematic({
-    set: 'awards', anim: 'clap', kicker: G.D.fmt(ev.date, { month: 'long', day: 'numeric', year: 'numeric' }), title: ev.title, lines: ev.lines.concat([`Nominee: ${G.state().name}. Category: ${ev.award.name}.`]), fact: ev.fact,
+    set: 'awards', anim: 'clap', fx: ['spot'], kicker: G.D.fmt(ev.date, { month: 'long', day: 'numeric', year: 'numeric' }), title: ev.title, lines: ev.lines.concat([`Nominee: ${G.state().name}. Category: ${ev.award.name}.`]), fact: ev.fact,
     after: async (say, st, mid) => {
       mid.innerHTML = '<div class="sub" style="font-size:24px">And the winner is…</div>'; await wait(1800);
       const won = G.resolveAward(ev);
-      st.artist.setAnim(won ? 'trophy' : 'clap'); st.setCrowdEnergy(1);
+      st.artist.setAnim(won ? 'trophy' : 'clap'); st.setCrowdEnergy(1); if (won) st.setFX(['spot', 'confetti']);
       await say(won ? `<b style="font-size:26px;color:var(--gold)">${esc(G.state().name)}!</b><br>You win ${esc(ev.award.name)}. +60 score` : `<b style="font-size:22px">Not tonight.</b><br>You clap for the winner and smile for the cameras.`);
     },
   });
