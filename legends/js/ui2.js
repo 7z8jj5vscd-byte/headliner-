@@ -24,7 +24,7 @@ export function titleScreen() {
     <div class="muted" style="margin-bottom:6px">Live the real careers of music legends, on their real dates. You write every song.</div>
     ${last ? `<button class="tile" id="tCont"><div class="ti">Continue · Legends</div><div class="tn">${esc(last.name)} · Ch. ${last.ch}</div><div class="ts">${G.D.long(last.date)} · Score ${Math.round(last.score)}</div></button>` : ''}
     ${all.encore ? `<button class="tile" id="tEnc"><div class="ti">Continue · Encore</div><div class="tn">${esc(all.encore.name)}</div><div class="ts">${G.D.long(all.encore.date)} · ${G.fmtN(all.encore.fans)} fans</div></button>` : ''}
-    <button class="tile big" id="tLeg"><div class="ti">Story mode</div><div class="tn">Legends</div><div class="ts">Taylor Swift, The Weeknd, Beyoncé, Bad Bunny · ${G.LEGEND_ORDER.reduce((n, k) => n + G.LEGENDS[k].chapters.length, 0)} chapters</div></button>
+    <button class="tile big" id="tLeg"><div class="ti">Story mode</div><div class="tn">Legends</div><div class="ts">${G.LEGEND_ORDER.length} artists, from Dolly Parton to Doja Cat · ${G.LEGEND_ORDER.reduce((n, k) => n + G.LEGENDS[k].chapters.length, 0)} chapters</div></button>
     <button class="tile${un.rise ? '' : ' lock'}" id="tRise"><div class="ti">${un.rise ? 'Create your own artist' : '🔒 Finish a Legends chapter to unlock'}</div><div class="tn">Rise</div><div class="ts">${all.rise ? 'Continue ' + esc(all.rise.name) + ' · ' + G.D.long(all.rise.date) : 'From open mics to stadiums'}</div></button>
     ${(all.hall || []).length ? `<button class="btn ghost" id="tHall" style="margin-top:4px">Hall of Legends (${all.hall.length})</button>` : ''}
     <button class="btn ghost" id="tHelp" style="margin-top:4px">How to play</button>
@@ -77,7 +77,7 @@ function legendsMenu(pickId) {
   app.stage.setArtist(defaultLook((save && save.look) || L.looks[1]));
   el(`<div id="title"><div class="tbox">
     <h1 style="font-size:40px"><span>LEGENDS</span>${esc(L.name)}</h1>
-    <div class="opts" style="margin:2px 0 6px">${G.LEGEND_ORDER.map(k => `<button class="opt lgp${k === lid ? ' on' : ''}" data-k="${k}">${esc(G.LEGENDS[k].name)}${un.done && un.done[k] ? ' ★' : ''}</button>`).join('')}</div>
+    <div class="opts" id="lgRow" style="margin:2px 0 6px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px">${G.LEGEND_ORDER.map(k => `<button class="opt lgp${k === lid ? ' on' : ''}" data-k="${k}" style="flex:none">${esc(G.LEGENDS[k].name)}${un.done && un.done[k] ? ' ★' : ''}</button>`).join('')}</div>
     <div class="muted small">${esc(L.tagline)} · ${L.years}. Real dates and milestones. Every song is a blank slot you write, record and mix yourself.</div>
     <div class="chapters">${L.chapters.map(c => {
       const lock = c.n > reach;
@@ -85,6 +85,7 @@ function legendsMenu(pickId) {
     }).join('')}</div>
     ${save && save.chapterDone && save.ch >= L.chapters.length ? `<button class="tile" id="lEnc"><div class="ti">Story complete</div><div class="tn">Encore: keep the career going</div><div class="ts">Open-ended play from ${esc(L.name)}'s last chapter: your own releases, tours, festivals and legacy</div></button>` : ''}
     <button class="btn ghost" id="lBack">Back</button></div></div>`);
+  { const row = $('lgRow'), on = row.querySelector('.on'); if (on) row.scrollLeft = on.offsetLeft - row.offsetLeft - 40; }
   document.querySelectorAll('.lgp').forEach(b => b.onclick = () => legendsMenu(b.dataset.k));
   document.querySelectorAll('.chap[data-n]').forEach(b => b.onclick = () => {
     const n = +b.dataset.n; if (n > reach) return toast('Finish the chapter before it first.', 'bad');
@@ -366,9 +367,9 @@ const POSTS = [
   ['Outfit photo', 'Today\'s look, from the mirror.', { f: 1.1, h: 3 }],
 ];
 export function openPhone(app0) {
-  const S = G.state(), y = G.D.year(S.date), A = apps(y), flip = A.phone === 'flip';
+  const S = G.state(), y = G.D.year(S.date), A = apps(y), flip = A.phone !== 'smart';
   let screen = 'home';
-  const ph = el(`<div id="phone"><div class="ph${flip ? ' flip' : ''}"><div class="sb"><span>${flip ? 'Verizon' : G.D.fmt(S.date)}</span><span>${flip ? '▮▮▮' : '100%'}</span></div><div class="scr" id="phS"></div></div></div>`);
+  const ph = el(`<div id="phone"><div class="ph${flip ? ' flip' : ''}"><div class="sb"><span>${A.phone === 'desk' ? 'Front desk' : flip ? 'Cell' : G.D.fmt(S.date)}</span><span>${flip ? '▮▮▮' : '100%'}</span></div><div class="scr" id="phS"></div></div></div>`);
   ph.onclick = e => { if (e.target === ph) { ph.remove(); render(); } };
   const nav = t => `<div class="nav"><button id="phB">‹</button>${t}</div>`;
   const draw = () => {

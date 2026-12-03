@@ -87,9 +87,13 @@ export function newLegend(n = 1, carry, lid) {
   S.mode = 'legend'; S.legend = LEG.id; S.ch = n; S.date = ch.start; S.name = LEG.name; S.genre = LEG.genre(n);
   S.look = Object.assign({}, LEG.looks[n]);
   if (!prev && ch.start_state) { S.money = ch.start_state.money; S.skills = Object.assign({}, ch.start_state.skills); S.followers = ch.start_state.followers; }
+  if (!prev && ch.start_state && ch.start_state.catalog) for (const c of ch.start_state.catalog) for (let i = 0; i < c.n; i++)
+    S.songs.push({ id: id('s'), pid: 'old_' + i, slot: i + 1, title: `${c.title} · song ${i + 1}`, w: 100, r: 100, m: 100, qw: 80, qr: 80, qm: 80, q: 76 + R() * 10, stage: 'mixed', theme: '', released: true, relDate: c.date, plays: 0, week: 0, peak: 0 });
   if (!prev && n > 1) { // jumping in: give a reasonable profile
     S.skills = { write: 70 + n * 2, vocal: 55 + n * 3, guitar: 60, stage: 45 + n * 5, media: 50 + n * 4, produce: 20 + n * 5 };
     S.money = LEG.money[n] || Math.round(curve(ch.start) * 2); S.followers = curve(ch.start) * .6;
+    for (const c of CHAPTERS.slice(0, n - 1)) for (const p of c.projects) if (p.type !== 'single') for (let i = 0; i < Math.min(6, p.songs); i++) // a back catalog for setlists
+      S.songs.push({ id: id('s'), pid: 'old_' + p.id, slot: i + 1, title: `${p.title} · song ${i + 1}`, w: 100, r: 100, m: 100, qw: 78, qr: 78, qm: 78, q: 74 + R() * 10, stage: 'mixed', theme: '', released: true, relDate: p.release, plays: 0, week: 0, peak: 0 });
   }
   S.chScore = { deadlines: 0, releases: 0, quality: 0, shows: 0, fans: 0, events: 0, penalties: 0 };
   S.projects = ch.projects.map(p => Object.assign({ status: 'open', producer: 'self', cut: 0, delay: 0 }, p, { songsN: p.songs + (p.vault || 0) }));
@@ -557,7 +561,7 @@ function weekly(out) {
   // chart ranks relative to the year's #1
   // In Rise the competition changes every week: some weeks another star drops a monster hit.
   const comp = S.mode === 'rise' ? .85 * (.8 + R() * 1.4) * (R() < .3 ? 2.2 : 1) * (1 + Math.min(1.5, careerYears() * .05)) : 1;
-  const top = (metric === 'sales' ? 2.5e5 : 3e7) * comp;
+  const top = (metric === 'sales' ? (S.mode === 'rise' ? 1.5e6 : 2.5e5) : 3e7) * comp;
   const used = new Set(); // one song per chart position: only your biggest song can be No. 1 this week
   for (const s of rel.slice().sort((a, b) => b.week - a.week)) {
     const k = s.week / top; let r = k >= 1 ? 1 : k < .004 ? 0 : Math.max(1, Math.round(100 * Math.pow(1 - Math.sqrt(k), 1.6)));
@@ -565,7 +569,8 @@ function weekly(out) {
     s.rank = r; if (r && (!s.peak || r < s.peak)) s.peak = r;
   }
   S.catalogPlays = total;
-  const royalty = total * (metric === 'sales' ? .9 : .004) * (S.mode === 'rise' ? (S.label ? .7 : S.ownLabel ? 1.25 : 1) : 1);
+  const T = metric === 'sales' ? 6e5 : 3e8, paid = total <= T ? total : T + (total - T) * (metric === 'sales' ? .08 : .2); // huge catalogs: most of it is old songs at low rates
+  const royalty = paid * (metric === 'sales' ? .9 : .004) * (S.mode === 'rise' ? (S.label ? .7 : S.ownLabel ? 1.25 : 1) : 1);
   const living = (S.mode === 'legend' ? 450 * eraCost() * Math.max(1, Math.log10(fans() / 1e4)) : 250 + fans() * .0015);
   S.money += royalty - living; S.totals.earned += royalty;
   S.weekRoyalty = royalty;

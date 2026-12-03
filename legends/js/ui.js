@@ -70,7 +70,7 @@ function renderMenu() {
       tile('studio', 'Write · record · mix', 'Studio', op ? `${esc(op.title)}: ${pr.w}/${pr.n} written, ${pr.m} mixed` : 'No open projects'),
       tile('live', 'Tours & shows', 'Live', t ? `${esc(t.name)} · ${G.D.fmt(t.open)}` : 'No tour booked'),
       tile('career', 'Calendar & score', 'Career', `Score ${Math.round(S.score)}${S.trophies.length ? ' · ' + S.trophies.length + ' 🏆' : ''}`),
-      tile('phone', apps(y).phone === 'flip' ? 'Flip phone' : 'Phone', 'Phone', `${unread ? unread + ' unread · ' : ''}${apps(y).social}, Mail, ${apps(y).stream}`, false, unread),
+      tile('phone', apps(y).phone === 'flip' ? 'Flip phone' : apps(y).phone === 'desk' ? 'Front desk' : 'Phone', apps(y).phone === 'desk' ? 'Office' : 'Phone', `${unread ? unread + ' unread · ' : ''}${apps(y).social}, Mail, ${apps(y).stream}`, false, unread),
       tile('you', 'Skills & look', 'You', `Write ${Math.round(S.skills.write)} · Vocals ${Math.round(S.skills.vocal)}`),
     ].join('');
     $('menu').querySelectorAll('.tile').forEach(el => el.onclick = () => el.dataset.p === 'phone' ? app.U2.openPhone() : openPanel(el.dataset.p));

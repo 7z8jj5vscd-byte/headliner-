@@ -91,11 +91,11 @@ export const HOMETOWNS = ['Nashville', 'Atlanta', 'Los Angeles', 'New York', 'To
 // Era-aware app names
 export function apps(year) {
   return {
-    social: year < 2009 ? 'Spaces' : 'Chirp',
+    social: year < 2003 ? 'Fan Club' : year < 2009 ? 'Spaces' : 'Chirp',
     photo: year >= 2012 ? 'Lens' : null,
     video: year >= 2019 ? 'Loopr' : null,
     stream: year < 2011 ? 'Pulse Charts' : 'Pulse',
-    phone: year < 2009 ? 'flip' : 'smart',
+    phone: year < 1997 ? 'desk' : year < 2009 ? 'flip' : 'smart',
     metric: year < 2011 ? 'sales' : 'streams',
   };
 }

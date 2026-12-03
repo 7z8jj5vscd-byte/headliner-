@@ -17,7 +17,7 @@ while (true) {
     if (b.chapterEnd) { log.push('END ' + JSON.stringify(b.chapterEnd)); }
   }
   if (S.chapterDone) { if (!full || S.ch >= G.CHAPTERS.length) break; G.nextChapter(); S = G.state(); log.push('--- chapter ' + S.ch); }
-  if (days > 9000) break;
+  if (days > 30000) break;
 }
 console.log(log.join('\n'));
 console.log('fans', G.fmtN(G.fans()), 'mult', S.fanMult.toFixed(2), 'money', G.fmtM(S.money), 'score', S.score, 'energy', S.energy, 'followers', G.fmtN(S.followers));
