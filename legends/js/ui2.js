@@ -3,7 +3,7 @@ import * as G from './game.js';
 import { THEMES, ANGLES, STRUCTURES, GENRES, HOMETOWNS, apps, FAN_LINES } from './world.js';
 import { PEOPLE, ERA_LOOKS } from './data.js';
 import { defaultLook, SKINS, HAIR_STYLES, TOPS, BOTTOMS, SHOES, HATS } from './avatar.js';
-import { esc, toast, render, showHUD, closePanel } from './ui.js';
+import { esc, toast, render, showHUD, closePanel, ask } from './ui.js';
 import * as SFX from './sfx.js';
 
 const $ = id => document.getElementById(id);
@@ -65,7 +65,7 @@ function riseChoice() {
     <button class="tile" id="rNew"><div class="ti">Start over</div><div class="tn">New artist</div></button>
     <button class="btn ghost" id="rBack">Back</button></div></div>`);
   $('rCont').onclick = () => { G.load('rise'); startPlaying(); };
-  $('rNew').onclick = () => { if (confirm('Replace your Rise save?')) creator(); };
+  $('rNew').onclick = () => ask('Replace your Rise save?', { yes: 'Replace' }).then(ok => { if (ok) creator(); });
   $('rBack').onclick = titleScreen;
 }
 function legendsMenu(pickId) {
@@ -88,15 +88,15 @@ function legendsMenu(pickId) {
     <button class="btn ghost" id="lBack">Back</button></div></div>`);
   { const row = $('lgRow'), on = row.querySelector('.on'); if (on) row.scrollLeft = on.offsetLeft - row.offsetLeft - 40; }
   document.querySelectorAll('.lgp').forEach(b => b.onclick = () => legendsMenu(b.dataset.k));
-  document.querySelectorAll('.chap[data-n]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.chap[data-n]').forEach(b => b.onclick = async () => {
     const n = +b.dataset.n; if (n > reach) return toast('Finish the chapter before it first.', 'bad');
-    if (save && !confirm(`Start chapter ${n}? Your current ${L.name} save will be replaced.`)) return;
+    if (save && !await ask(`Start chapter ${n}? Your current ${L.name} save will be replaced.`, { yes: 'Start' })) return;
     const prev = save && save.ch === n - 1 && save.chapterDone ? save : null;
     if (prev) { G.setState(prev); G.nextChapter(); } else G.newLegend(n, null, lid);
     startPlaying(true);
   });
-  if ($('lEnc')) $('lEnc').onclick = () => {
-    if (all.encore && !confirm('Replace your current Encore save?')) return;
+  if ($('lEnc')) $('lEnc').onclick = async () => {
+    if (all.encore && !await ask('Replace your current Encore save?', { yes: 'Replace' })) return;
     G.setState(save); G.startEncore(); G.save(); startPlaying(true);
   };
   $('lBack').onclick = titleScreen;
@@ -321,7 +321,7 @@ export async function chapterEnd(res) {
       <div class="card" style="margin-top:12px;border-color:var(--gold)"><b style="color:var(--gold)">Unlocked: Rise mode</b><div class="muted small">Create your own artist from the title screen.</div></div>
       ${nxt ? '' : `<div class="card" style="margin-top:8px;border-color:var(--gold)"><b style="color:var(--gold)">Story complete</b><div class="muted small">You finished every chapter. Keep the career going in Encore: no script, your own releases and tours, festivals, awards and a legacy to build.</div></div>`}
       <div class="row" style="gap:8px;margin-top:12px">${nxt ? `<button class="btn" id="ceNext" style="flex:1">Start Ch. ${nxt.n} · ${esc(nxt.title)}</button>` : `<button class="btn" id="ceEnc" style="flex:1">Encore: keep going</button>`}<button class="btn ghost" id="ceTitle">Title</button></div>`);
-    if ($('ceEnc')) $('ceEnc').onclick = () => { const all = G.loadAll(); if (all.encore && !confirm('Replace your current Encore save?')) return; closeModal(); G.startEncore(); G.save(); startPlaying(true); done(); };
+    if ($('ceEnc')) $('ceEnc').onclick = async () => { const all = G.loadAll(); if (all.encore && !await ask('Replace your current Encore save?', { yes: 'Replace' })) return; closeModal(); G.startEncore(); G.save(); startPlaying(true); done(); };
     if ($('ceNext')) $('ceNext').onclick = () => { closeModal(); G.nextChapter(); G.save(); startPlaying(true); done(); };
     $('ceTitle').onclick = () => { closeModal(); titleScreen(); done(); };
   });

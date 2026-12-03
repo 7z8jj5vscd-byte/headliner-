@@ -12,6 +12,21 @@ export function init(a) {
   document.addEventListener('click', e => { if (e.target.closest('button')) SFX.play('click'); }, true);
 }
 
+// In-game replacement for confirm() and prompt(), which embedded viewers can block. Resolves true/false, or the typed text (null on cancel).
+export function ask(msg, o = {}) {
+  return new Promise(res => {
+    const old = document.getElementById('ask'); if (old) old.remove();
+    const d = document.createElement('div'); d.id = 'ask';
+    d.innerHTML = `<div class="box" role="dialog" aria-modal="true"><p>${esc(msg)}</p>${o.input != null ? `<input id="askIn" maxlength="60" value="${esc(o.input)}">` : ''}<div class="row"><button class="btn ghost" id="askNo">${esc(o.no || 'Cancel')}</button><button class="btn" id="askYes">${esc(o.yes || 'OK')}</button></div></div>`;
+    document.body.appendChild(d);
+    const inp = d.querySelector('#askIn');
+    const done = v => { d.remove(); res(v); };
+    d.querySelector('#askNo').onclick = () => done(o.input != null ? null : false);
+    d.querySelector('#askYes').onclick = () => done(o.input != null ? inp.value : true);
+    d.onclick = e => { if (e.target === d) done(o.input != null ? null : false); };
+    if (inp) { inp.focus(); inp.select(); inp.onkeydown = e => { if (e.key === 'Enter') done(inp.value); }; } else d.querySelector('#askYes').focus();
+  });
+}
 export function toast(msg, kind = '') {
   const t = document.createElement('div'); t.className = 'toast ' + kind; t.textContent = msg;
   if (kind === 'good') SFX.play('good'); else if (kind === 'bad') SFX.play('bad');
@@ -198,7 +213,7 @@ function pStudio(body) {
   on('.focus', el => { S.focus = S.focus === el.dataset.p ? null : el.dataset.p; });
   on('.cut', el => { const p = S.projects.find(x => x.id === el.dataset.p); const s = G.projSongs(p).filter(x => !x.cut && x.m < 100).sort((a, b) => a.w + a.r - b.w - b.r)[0]; if (s) { s.cut = true; p.cut++; toast(`Cut a song from ${p.title}.`); } });
   on('.push', el => { const p = S.projects.find(x => x.id === el.dataset.p); const r = G.doRelease(p, 'delay'); p.due = G.D.add(p.due, 14); toast(`${p.title} moved to ${G.D.fmt(r.date)}.`, 'bad'); });
-  on('.ren', el => { const s = S.songs.find(x => x.id === el.dataset.s); const t = prompt('Song title', s.title); if (t) s.title = t.slice(0, 60); });
+  on('.ren', el => { const s = S.songs.find(x => x.id === el.dataset.s); ask('Song title', { input: s.title, yes: 'Rename' }).then(t => { if (t && t.trim()) { s.title = t.trim().slice(0, 60); render(); } }); });
   on('.nty', el => { panelState.nty = el.dataset.k; panelState.ntitle = $('nTitle').value; });
   on('.nw', el => { panelState.nw = +el.dataset.w; panelState.ntitle = $('nTitle').value; });
   if ($('nGo')) $('nGo').onclick = () => {
@@ -354,8 +369,8 @@ function pYou(body) {
     $('sSave').onclick = () => { G.save(); toast('Saved.', 'good'); };
     $('sTitle').onclick = () => { G.save(); closePanel(); app.U2.titleScreen(); };
     $('sHelp').onclick = () => app.U2.howToPlay();
-    if ($('sFare')) $('sFare').onclick = () => { if (S.tours.some(t => t.status !== 'done' && t.status !== 'cancelled')) return toast('Finish your current tour first.', 'bad'); if (!confirm('Book a farewell tour? You retire when it ends.')) return; const t = G.farewell(); toast(`${t.name} opens ${G.D.fmt(t.open)}.`, 'good'); render(); };
-    if ($('sRetire')) $('sRetire').onclick = () => { if (confirm('Retire now? This ends this career for good.')) { closePanel(); app.U2.retireFlow(); } };
-    if ($('sRestart')) $('sRestart').onclick = () => { if (confirm('Restart this chapter from the beginning?')) { const s = G.state(); G.newLegend(s.ch); closePanel(); app.applyLook(); render(); app.idleScene(); } };
+    if ($('sFare')) $('sFare').onclick = () => { if (S.tours.some(t => t.status !== 'done' && t.status !== 'cancelled')) return toast('Finish your current tour first.', 'bad'); ask('Book a farewell tour? You retire when it ends.', { yes: 'Book it' }).then(ok => { if (!ok) return; const t = G.farewell(); toast(`${t.name} opens ${G.D.fmt(t.open)}.`, 'good'); render(); }); };
+    if ($('sRetire')) $('sRetire').onclick = () => { ask('Retire now? This ends this career for good.', { yes: 'Retire' }).then(ok => { if (ok) { closePanel(); app.U2.retireFlow(); } }); };
+    if ($('sRestart')) $('sRestart').onclick = () => { ask('Restart this chapter from the beginning?', { yes: 'Restart' }).then(ok => { if (ok) { const s = G.state(); G.newLegend(s.ch); closePanel(); app.applyLook(); render(); app.idleScene(); } }); };
   }
 }
