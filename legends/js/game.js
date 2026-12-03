@@ -302,7 +302,7 @@ export function runDay() {
   // the activity
   const e0 = S.energy;
   if (A) {
-    if (A.cost) S.money -= A.cost * eraCost();
+    if (A.cost && !(S.mode === 'legend' && ['record', 'mix', 'video'].includes(a))) S.money -= A.cost * eraCost(); // in Legends the label pays studio bills
     S.energy = clamp(S.energy + A.energy, 0, 100);
     if (a !== 'rest') S.mood = clamp(S.mood - 1.2, 0, 100); else S.mood = clamp(S.mood + 8, 0, 100);
     doAct(a, out);
@@ -516,7 +516,7 @@ function weekly(out) {
   for (const s of rel) { const k = s.week / top; s.rank = k >= 1 ? 1 : k < .004 ? 0 : Math.max(1, Math.round(100 * Math.pow(1 - Math.sqrt(k), 1.6))); if (s.rank && (!s.peak || s.rank < s.peak)) s.peak = s.rank; }
   S.catalogPlays = total;
   const royalty = total * (metric === 'sales' ? .9 : .004);
-  const living = (S.mode === 'legend' ? 2000 * eraCost() * Math.max(1, Math.log10(fans() / 1e4)) : 250);
+  const living = (S.mode === 'legend' ? 450 * eraCost() * Math.max(1, Math.log10(fans() / 1e4)) : 250);
   S.money += royalty - living; S.totals.earned += royalty;
   S.weekRoyalty = royalty;
   S.hype = clamp(S.hype * .9, 0, 100);

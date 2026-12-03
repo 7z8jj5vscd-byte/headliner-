@@ -337,7 +337,11 @@ export function openPhone(app0) {
       const rel = S.songs.filter(s => s.released).sort((a, b) => b.week - a.week);
       const others = ['Nova Lane', 'The Midnight Club', 'Ruby Vale', 'Kairo', 'Wildfire Avenue', 'Echo Park Kids', 'Sienna Rae', 'Blue Harbor', 'Jett Monroe', 'Lila Starr'];
       const chart = [];
-      let oi = 0; for (let r = 1; r <= 20; r++) { const mine = rel.find(s => s.rank === r); chart.push(mine ? { r, t: mine.title, a: S.name, me: true } : { r, t: pick(['Afterglow Drive', 'Satellite', 'Honey Moon', 'Fast Lane', 'Polaroid', 'Gravity', 'Night Swim', 'Velvet Sky', 'Static']), a: others[oi++ % others.length] }); }
+      const titles = ['Afterglow Drive', 'Satellite', 'Honey Moon', 'Fast Lane', 'Polaroid', 'Gravity', 'Night Swim', 'Velvet Sky', 'Static', 'Paper Planes', 'Glass House', 'Sugar Rush', 'Cold Coffee', 'Highway Lights', 'Wildflower', 'Echoes', 'Golden Hour', 'Daydream', 'Runaway Train', 'Neon Rain', 'Summer Static', 'Heartbeat City'];
+      // shuffle the rival songs with a seed that changes weekly, so the chart moves but doesn't repeat titles
+      let seed = G.D.diff('2000-01-03', G.D.monday(S.date)) / 7 | 0; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+      const order = titles.map(t => [rnd(), t]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+      let oi = 0; for (let r = 1; r <= 20; r++) { const mine = rel.find(s => s.rank === r); chart.push(mine ? { r, t: mine.title, a: S.name, me: true } : { r, t: order[oi], a: others[(oi++ * 3 + seed) % others.length] }); }
       sc.innerHTML = nav(esc(A.stream)) + `<div class="card"><div class="muted small">This week · ${A.metric === 'sales' ? 'sales & radio' : 'streams'}</div><b style="font-size:22px">${G.fmtN(S.catalogPlays || 0)}</b><div class="muted small">≈ ${G.fmtM(S.weekRoyalty || 0)} in royalties</div></div>
         <div class="lbl muted small">Your songs</div>${rel.slice(0, 15).map(s => `<div class="chart"><span class="rk">${s.rank || '–'}</span><span style="flex:1"><b>${esc(s.title)}</b><div class="muted small">${G.fmtN(s.week)} this week · ${G.fmtN(s.plays)} total${s.peak ? ' · peak #' + s.peak : ''}</div></span></div>`).join('') || '<div class="muted small">Nothing released yet.</div>'}
         <div class="lbl muted small" style="margin-top:10px">Top 20</div>${chart.map(c => `<div class="chart"><span class="rk">${c.r}</span><span style="flex:1;${c.me ? 'color:var(--ice);font-weight:800' : ''}">${esc(c.t)}<div class="muted small">${esc(c.a)}</div></span></div>`).join('')}`;
