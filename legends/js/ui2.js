@@ -15,12 +15,13 @@ function el(html, parent = document.body) { const d = document.createElement('di
 
 // ---------- title ----------
 export function titleScreen() {
-  showHUD(false); closeAll(); { const cv = $('c'); if (cv) cv.style.filter = 'none'; }
+  showHUD(false); closeAll(); { const cv = $('c'); if (cv) cv.style.filter = 'none'; app.stage.era = 0; }
   const all = G.loadAll(), un = all.unlocked || { rise: false };
   const last = all.lg && all.last && all.lg[all.last];
   const st = app.stage; st.clearNPCs(); st.setArtist(defaultLook(last ? last.look : ERA_LOOKS[1])); st.setSet('street'); st.setFrame('creator'); st.artist.setAnim('pose');
   const t = el(`<div id="title"><div class="tbox">
     <h1><span>HEADLINER</span>LEGENDS</h1>
+    <div class="tfaces">${G.LEGEND_ORDER.map(k => `<img src="img/bust_${k}.png" alt="" title="${esc(G.LEGENDS[k].name)}">`).join('')}</div>
     <div class="muted" style="margin-bottom:6px">Live the real careers of music legends, on their real dates. You write every song.</div>
     ${last ? `<button class="tile" id="tCont"><div class="ti">Continue · Legends</div><div class="tn">${esc(last.name)} · Ch. ${last.ch}</div><div class="ts">${G.D.long(last.date)} · Score ${Math.round(last.score)}</div></button>` : ''}
     ${all.encore ? `<button class="tile" id="tEnc"><div class="ti">Continue · Encore</div><div class="tn">${esc(all.encore.name)}</div><div class="ts">${G.D.long(all.encore.date)} · ${G.fmtN(all.encore.fans)} fans</div></button>` : ''}
@@ -155,6 +156,7 @@ export async function cinematic(o) {
   const prevSet = st.curKey;
   showHUD(false); closePanel(); SFX.play('whoosh');
   st.clearNPCs();
+  if (o.costume) st.setArtist(defaultLook(Object.assign({}, G.state().look, o.costume)));
   st.setSet(o.set || 'street'); st.setFrame('event', o.frame || {}); st.artist.setAnim(o.anim || 'idle'); st.artistYaw = 0; st.setFX(o.fx || []);
   { const dx = innerWidth > innerHeight ? 1.25 : .82; (o.who || []).forEach((w, i) => { const p = PEOPLE[w]; if (p) st.addNPC(p.look, i % 2 ? -dx : dx, -.25, i % 2 ? .55 : -.55, 'talk'); }); }
   if ((o.who || []).length) st.artistYaw = .35;
@@ -174,7 +176,7 @@ export async function cinematic(o) {
   }
   if (o.after) await o.after(say, st, mid);
   if (o.fact) await say(`<b>What really happened:</b> ${esc(o.fact)}`, 'fact');
-  c.remove(); st.clearNPCs(); st.setFX([]); st.artistYaw = 0;
+  c.remove(); st.clearNPCs(); st.setFX([]); st.artistYaw = 0; if (o.costume) app.applyLook();
   showHUD(true); st.setFrame('side'); if (prevSet) st.setSet(prevSet);
   render();
   return result;
@@ -186,7 +188,7 @@ export async function storyEvent(ev) {
   const big = ['stadium', 'festival', 'festnight', 'arena'].includes(ev.set), lit = ['awards', 'tv', 'theater'].includes(ev.set);
   const fx = ev.fx || (big ? ['crowd', 'lights'] : lit ? ['spot'] : []);
   await cinematic({
-    set: ev.set, anim: ev.anim || (big ? 'sing' : ev.set === 'tv' ? 'talk' : 'idle'), who: ev.who, fx, kicker: G.D.fmt(ev.date, { month: 'long', day: 'numeric', year: 'numeric' }), title: ev.title, lines: ev.lines, fact: ev.fact,
+    costume: ev.costume, set: ev.set, anim: ev.anim || (big ? 'sing' : ev.set === 'tv' ? 'talk' : 'idle'), who: ev.who, fx, kicker: G.D.fmt(ev.date, { month: 'long', day: 'numeric', year: 'numeric' }), title: ev.title, lines: ev.lines, fact: ev.fact,
     choices: ev.choices, onChoice: c => { const out = G.applyFx(c.fx, ev), sc = c.fx.score || 0; return { text: c.then, fx: out, anim: c.anim || (sc >= 40 ? ev.winAnim || 'cheer' : sc >= 0 ? 'wave' : 'shrug'), stageFx: sc >= 40 && (big || lit) ? fx.concat(['confetti']) : null }; },
   });
   G.save();

@@ -34,7 +34,7 @@ export function eraFilter(y) {
 export function render() {
   const S = G.state(); if (!S) return;
   const y = G.D.year(S.date), ap = apps(y);
-  { const cv = $('c'), f = eraFilter(y); if (cv && cv.style.filter !== f) cv.style.filter = f; document.body.dataset.era = y < 1975 ? '60s' : y < 1985 ? '70s' : y < 1995 ? '80s' : y < 2005 ? '90s' : 'now'; }
+  { if (app && app.stage) app.stage.era = y; const cv = $('c'), f = eraFilter(y); if (cv && cv.style.filter !== f) cv.style.filter = f; document.body.dataset.era = y < 1975 ? '60s' : y < 1985 ? '70s' : y < 1995 ? '80s' : y < 2005 ? '90s' : 'now'; }
   const ch = S.mode === 'legend' ? G.CHAPTERS[S.ch - 1] : null;
   $('chapChip').innerHTML = ch ? `Ch. ${ch.n} · <b>${esc(ch.title)}</b>` : `<b>${S.slot === 'encore' ? 'Encore' : 'Rise'}</b> · ${esc(S.name)}${S.hof ? ' ★' : ''}`;
   $('eraChip').innerHTML = S.mode === 'legend' ? esc(S.name) : esc(S.label ? S.label.name : 'Independent');

@@ -1,0 +1,28 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Legend Cutouts</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body><canvas id="c"></canvas>
+<script type="module">
+// Renders one Legend at a time on a flat black, then flat white background, so a script can work out a transparent cutout for the logo.
+import { Stage } from '../js/stage.js';
+import { defaultLook } from '../js/avatar.js';
+import { LEGENDS } from '../js/legends.js';
+const st = new Stage(document.getElementById('c'));
+st.setSet('studio');
+st.setArtist(defaultLook({}));
+st.setFrame('close', { shiftX: 0, shiftY: 0, dist: 3.1, h: 1.38, look: 1.3, fov: 30 });
+const hide = () => st.actors.children.forEach(o => { if (o !== st.artist.root) o.visible = false; });
+window.cut = async (key, lookN, anim) => {
+  const L = LEGENDS[key]; st.setArtist(defaultLook(L.looks[lookN] || L.looks[1])); hide();
+  st.artist.setAnim(anim || 'pose', true); st.artistYaw = 0;
+  await new Promise(r => setTimeout(r, 900));
+  const r = st.renderer, cam = st.camera, out = [];
+  for (const bg of ['#000000', '#ffffff']) {
+    r.setRenderTarget(null); r.autoClear = true; r.setClearColor(bg, 1); r.clear();
+    cam.layers.set(0); r.render(st.scene, cam); out.push(r.domElement.toDataURL('image/png'));
+  }
+  return out;
+};
+setTimeout(() => window.__ready = true, 500);
+</script></body></html>

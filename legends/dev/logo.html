@@ -1,0 +1,43 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Legends Logo</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@800;900&display=swap" rel="stylesheet">
+<style>
+/* The app icon and logo: all eleven Legends in a ring around the word. ?bare=1 drops the small HEADLINER line for tiny icons. */
+html,body{margin:0;height:100%;overflow:hidden;font-family:'Outfit',system-ui,sans-serif;background:#07070f}
+#art{position:fixed;inset:0;margin:auto;width:100vmin;height:100vmin;overflow:hidden;
+ background:radial-gradient(circle at 50% 50%,#3a2a6a 0%,#1a1236 38%,#0a0818 72%,#05040c 100%)}
+#rays{position:absolute;inset:-20%;background:repeating-conic-gradient(from 0deg,rgba(255,220,140,.07) 0 6deg,transparent 6deg 15deg);
+ -webkit-mask:radial-gradient(circle,#000 10%,transparent 62%);mask:radial-gradient(circle,#000 10%,transparent 62%)}
+#ring{position:absolute;left:50%;top:50%;width:76%;height:76%;transform:translate(-50%,-50%);border-radius:50%;
+ box-shadow:0 0 0 .5vmin rgba(243,198,79,.55),0 0 6vmin rgba(243,198,79,.25)}
+.m{position:absolute;width:17.5%;height:17.5%;border-radius:50%;transform:translate(-50%,-50%);overflow:hidden;
+ background:radial-gradient(circle at 50% 35%,var(--c1),var(--c2));
+ box-shadow:0 0 0 .7vmin #f3c64f,0 0 0 1.1vmin #6a4410,0 1.4vmin 2.4vmin rgba(0,0,0,.6)}
+.m img{position:absolute;left:-4%;top:2%;width:108%;height:108%;object-fit:cover}
+.m::after{content:'';position:absolute;inset:0;border-radius:50%;background:linear-gradient(160deg,rgba(255,255,255,.35),transparent 38%)}
+#word{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center}
+#word small{display:block;font-size:4vmin;font-weight:900;letter-spacing:.5em;padding-left:.5em;color:#9adcff;margin-bottom:-.6vmin;text-shadow:0 .4vmin 1.6vmin rgba(0,0,0,.9)}
+#word b{display:inline-block;font-size:10.8vmin;font-weight:900;letter-spacing:-.01em;line-height:1;
+ background:linear-gradient(180deg,#fff8dc 0%,#ffd866 40%,#e09a22 75%,#b8741a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+ filter:drop-shadow(0 .5vmin 0 #5a3408) drop-shadow(0 1.2vmin 2.4vmin rgba(0,0,0,.9))}
+body.bare #word small{display:none}
+body.bare #word b{font-size:11.6vmin}
+</style>
+</head><body><div id="art"><div id="rays"></div><div id="ring"></div><div id="word"><small>HEADLINER</small><b>LEGENDS</b></div></div>
+<script>
+const q = new URLSearchParams(location.search);
+if (q.get('bare')) document.body.classList.add('bare');
+// Clockwise from the top.
+const L = [['dolly', '#ffb8d8', '#c04a8a'], ['mj', '#ffe08a', '#b0701a'], ['adele', '#9af0c8', '#1a7a5a'], ['taylor', '#ffc89a', '#c0501a'],
+  ['beyonce', '#fff0a0', '#c09a1a'], ['drake', '#c8c8ff', '#4a4aa0'], ['kendrick', '#a8d8ff', '#2a5aa0'], ['ariana', '#e8c8ff', '#7a4ab0'],
+  ['weeknd', '#ff9a9a', '#8a1a1a'], ['badbunny', '#ffd0a0', '#a0602a'], ['doja', '#ffb0d0', '#b02a6a']];
+const art = document.getElementById('art');
+L.forEach(([k, c1, c2], i) => {
+  const a = -Math.PI / 2 + i / L.length * Math.PI * 2, r = 39;
+  const d = document.createElement('div'); d.className = 'm';
+  d.style.left = 50 + Math.cos(a) * r + '%'; d.style.top = 50 + Math.sin(a) * r + '%';
+  d.style.setProperty('--c1', c1); d.style.setProperty('--c2', c2);
+  d.innerHTML = `<img src="../img/bust_${k}.png" alt="">`; art.appendChild(d);
+});
+Promise.all([document.fonts.ready, ...[...document.images].map(i => i.decode().catch(() => 0))]).then(() => window.__ready = true);
+</script></body></html>

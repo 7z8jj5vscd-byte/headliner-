@@ -61,8 +61,18 @@ function denimTex() {
   const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(8, 8); t.colorSpace = THREE.SRGBColorSpace;
   return texCache.den = t;
 }
+function cowTex() {
+  if (texCache.cow) return texCache.cow;
+  const cv = document.createElement('canvas'); cv.width = cv.height = 256; const g = cv.getContext('2d');
+  g.fillStyle = '#fafafa'; g.fillRect(0, 0, 256, 256); g.fillStyle = '#151515';
+  for (let i = 0; i < 9; i++) { const x = Math.random() * 256, y = Math.random() * 256, r = 18 + Math.random() * 26; g.beginPath();
+    for (let k = 0; k <= 14; k++) { const a = k / 14 * PI * 2, rr = r * (.7 + Math.random() * .5); g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr * .8); } g.fill(); }
+  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2); t.colorSpace = THREE.SRGBColorSpace;
+  return texCache.cow = t;
+}
 export function clothMat(col, finish = 'gloss') {
   const color = new THREE.Color(col);
+  if (finish === 'cow') return new THREE.MeshPhysicalMaterial({ color: '#ffffff', map: cowTex(), roughness: .75, sheen: .6, sheenColor: new THREE.Color('#fff') });
   if (finish === 'sequin') return new THREE.MeshPhysicalMaterial({ color, metalness: .75, roughness: .28, bumpMap: sequinTex(), bumpScale: 1.2, clearcoat: 1, clearcoatRoughness: .15, iridescence: .6, iridescenceIOR: 1.6 });
   if (finish === 'satin') return new THREE.MeshPhysicalMaterial({ color, roughness: .32, sheen: 1, sheenColor: color.clone().lerp(new THREE.Color('#fff'), .5), sheenRoughness: .3, clearcoat: .4 });
   if (finish === 'matte') return new THREE.MeshPhysicalMaterial({ color, roughness: .78, sheen: .8, sheenColor: color.clone().lerp(new THREE.Color('#fff'), .3) });
@@ -409,6 +419,13 @@ export class Avatar {
         br.computeVertexNormals();
         this.add(hat, br, hmt, [0, -.02, 0], null, [1, 1, L.hat === 'cowboy' ? .9 : .85]);
         this.add(hat, new THREE.CylinderGeometry(.142, .142, .02, 32), clothMat('#2a1a10', 'leather'), [0, .0, 0]);
+      } else if (L.hat === 'cow') { // costume: horns and ears
+        hat.position.set(0, .14, 0);
+        for (const sd of [-1, 1]) {
+          this.add(hat, new THREE.ConeGeometry(.032, .13, 14), clothMat('#f0e6cc', 'matte'), [sd * .085, .1, -.01], [0, 0, -sd * .5]);
+          this.add(hat, new THREE.SphereGeometry(.05, 16, 10), clothMat('#fafafa', 'matte'), [sd * .2, -.0, .02], [0, 0, -sd * .5], [1.5, .6, .8]);
+          this.add(hat, new THREE.SphereGeometry(.034, 12, 8), clothMat('#ff9ab0', 'matte'), [sd * .203, .002, .045], [0, 0, -sd * .5], [1.4, .5, .3]);
+        }
       } else if (L.hat === 'beanie') {
         this.add(hat, new THREE.SphereGeometry(.142, 28, 16, 0, PI * 2, 0, 1.6), hmt, [0, -.05, 0]);
       } else {

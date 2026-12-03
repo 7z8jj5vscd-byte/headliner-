@@ -369,6 +369,33 @@ const SETS = {
     for (let i = 0; i < 5; i++) sph(g, .1, E('#ffffff', 5), -4 + i * 2, 5, -3);
     return { g, clear: '#0a1030', key: ['#fff4ea', 2.6], rim: ['#7a9aff', 2.8], hemi: ['#c0b0ff', '#2a1a2a', .8], blur: 6 };
   },
+  tv70() { // a 1970s variety stage: wood paneling, orange curtains, marquee bulbs, boxy cameras
+    const g = new THREE.Group();
+    const wood = canvasTex(512, 256, (x, w, h) => { for (let i = 0; i < 32; i++) { x.fillStyle = ['#6a3e1e', '#7a4a24', '#5a3418', '#8a5a2e'][i % 4]; x.fillRect(i * 16, 0, 16, h); x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(i * 16, 0, 1, h); } }, [3, 1]);
+    plane(g, 16, 7, new THREE.MeshStandardMaterial({ map: wood, roughness: .7 }), 0, 3.5, -4.2);
+    for (const sd of [-1, 1]) for (let i = 0; i < 7; i++) cyl(g, .2, .2, 6, M(['#e8761e', '#d0601a'][i % 2], { roughness: .8, sheen: 1 }), sd * (2.6 + i * .36), 3, -3.9, 12);
+    const bulb = E('#ffd890', 4);
+    for (let i = 0; i < 15; i++) { sph(g, .07, bulb, -3.5 + i * .5, 4.6, -3.8); }
+    for (let i = 0; i < 8; i++) { sph(g, .07, bulb, -3.5, 4.6 - i * .5, -3.8); sph(g, .07, bulb, 3.5, 4.6 - i * .5, -3.8); }
+    floor(g, M('#b8762e', { roughness: .95, sheen: 1, sheenColor: new THREE.Color('#e8a050') }));
+    rbox(g, 7, .25, 2.4, .08, M('#5a3a20', { roughness: .4, clearcoat: .6 }), 0, .12, -2.6);
+    const cam = M('#3a3a3a', { roughness: .5 });
+    for (const sd of [-1, 1]) { box(g, .6, .5, .9, cam, sd * 3.6, 1.5, -1.2); cyl(g, .12, .12, .3, M('#111'), sd * 3.6, 1.5, -.6).rotation.x = PI / 2; cyl(g, .05, .05, 1.3, cam, sd * 3.6, .65, -1.2); }
+    return { g, clear: '#2a1408', key: ['#ffe0b0', 2.4], rim: ['#ffb060', 2.4], hemi: ['#ffd0a0', '#3a2010', .9], blur: 6 };
+  },
+  tv80() { // an 80s studio: neon grid, glossy black floor, neon tubes
+    const g = new THREE.Group();
+    const grid = canvasTex(1024, 512, (x, w, h) => { const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0a0018'); gr.addColorStop(1, '#3a0a4a'); x.fillStyle = gr; x.fillRect(0, 0, w, h);
+      x.strokeStyle = '#ff3ad0'; x.lineWidth = 3; for (let i = 0; i <= 16; i++) { x.beginPath(); x.moveTo(w / 2 + (i - 8) * 20, h * .55); x.lineTo(w / 2 + (i - 8) * 150, h); x.stroke(); }
+      for (let k = 0; k < 7; k++) { const y = h * .55 + Math.pow(k / 7, 1.8) * h * .45; x.beginPath(); x.moveTo(0, y); x.lineTo(w, y); x.stroke(); }
+      const sun = x.createLinearGradient(0, h * .15, 0, h * .55); sun.addColorStop(0, '#ffd24a'); sun.addColorStop(1, '#ff3a8a'); x.fillStyle = sun; x.beginPath(); x.arc(w / 2, h * .55, 150, PI, 0); x.fill(); });
+    plane(g, 16, 7, new THREE.MeshBasicMaterial({ map: grid, color: new THREE.Color(1.4, 1.4, 1.4) }), 0, 3.3, -4.2);
+    floor(g, M('#0a0a12', { roughness: .15, clearcoat: 1 }));
+    for (const [x, col] of [[-3.2, '#3af0ff'], [-2.4, '#ff3ad0'], [2.4, '#ff3ad0'], [3.2, '#3af0ff']]) box(g, .08, 3.6, .08, E(col, 3), x, 1.8, -3.4);
+    box(g, 6, .06, .06, E('#3af0ff', 3), 0, 3.7, -3.4);
+    rbox(g, 2.2, .7, .8, .1, M('#1a1a2a', { clearcoat: 1, roughness: .2 }), 2.4, .35, -2.2);
+    return { g, clear: '#0a0018', key: ['#ffffff', 2.4], rim: ['#ff3ad0', 3.2], hemi: ['#a080ff', '#1a0a2a', .8], blur: 6 };
+  },
   office() {
     const g = new THREE.Group();
     const city = canvasTex(1024, 512, (x, w, h) => { const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#8ac8ff'); gr.addColorStop(1, '#e0f0ff'); x.fillStyle = gr; x.fillRect(0, 0, w, h);
@@ -510,6 +537,7 @@ export class Stage {
   }
   clearNPCs() { for (const a of this.npcs) { this.actors.remove(a.root); this.actors.remove(a.blob); a.dispose(); } this.npcs = []; }
   setSet(key) {
+    if (key === 'tv' && this.era) key = this.era < 1980 ? 'tv70' : this.era < 1995 ? 'tv80' : 'tv'; // the studio matches the decade
     if (!SETS[key]) key = 'street';
     if (key === this.curKey) return;
     if (this.cur) this.setRoot.remove(this.cur.g);

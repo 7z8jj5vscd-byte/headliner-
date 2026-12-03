@@ -6,6 +6,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#07090f">
 <title>Headliner Legends</title>
+<link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-title" content="Legends">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&display=swap" rel="stylesheet">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
@@ -176,6 +180,8 @@ body[data-era="60s"] #cine::after,body[data-era="70s"] #cine::after{content:'';p
 #title .tbox{width:min(480px,100%);display:flex;flex-direction:column;gap:10px}
 #title h1{margin:0;font-size:clamp(44px,7vw,82px);font-weight:900;letter-spacing:-2px;line-height:.9;text-shadow:0 4px 30px rgba(0,0,0,.6)}
 #title h1 span{display:block;font-size:.34em;letter-spacing:.32em;color:var(--ice);font-weight:800;margin-bottom:6px}
+#title .tfaces{display:flex;padding-left:4px;margin:-2px 0 2px}
+#title .tfaces img{width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#5a4a9a,#1a1236);box-shadow:0 0 0 2px #f3c64f,0 3px 8px rgba(0,0,0,.5);margin-right:-5px}
 #title .tile{min-height:76px;cursor:pointer}
 #title .tile.lock{opacity:.5}
 .chapters{display:flex;flex-direction:column;gap:6px;max-height:52vh;overflow:auto}

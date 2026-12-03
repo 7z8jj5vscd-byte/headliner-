@@ -17,7 +17,7 @@ const J1 = {
     { id: 'jsigned', date: '2014-03-03', set: 'office', title: 'A record deal at 17', who: ['exec'], lines: ['A label that heard your songs online wants to sign you.'],
       choices: [{ t: 'Sign', fx: { score: 30, money: 30000, flag: 'signed' } }, { t: 'Stay independent', fx: { score: 5 } }],
       fact: 'She signed to Kemosabe Records and RCA in 2014 after her early songs caught attention online.' },
-    { id: 'jmoo', date: '2018-08-10', set: 'film', anim: 'dance', winAnim: 'spin', title: 'A joke song', lines: ['Bored on a day off, you write a silly song about being a cow and film a video in one day, in a cow costume, in front of a green screen.'],
+    { id: 'jmoo', date: '2018-08-10', set: 'film', anim: 'dance', winAnim: 'spin', costume: { top: 'hoodie', topFin: 'cow', bottom: 'slacks', botFin: 'cow', hat: 'cow', shoes: 'boots', shoeCol: '#1a1a1a' }, title: 'A joke song', lines: ['Bored on a day off, you write a silly song about being a cow and film a video in one day, in a cow costume, in front of a green screen.'],
       choices: [{ t: 'Post it', fx: { score: 50, fans: 40, hype: 25 }, then: 'It goes viral overnight. Everyone wants to know who you are.' }, { t: 'Too weird, keep it private', fx: { score: 0 } }],
       fact: 'Her homemade "Mooo!" video went viral in August 2018 and made her famous online.' },
   ],
