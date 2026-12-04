@@ -5,8 +5,9 @@ import * as G from './game.js';
 import { ACTS, FIXED_ACTS } from './world.js';
 import * as UI from './ui.js';
 import * as U2 from './ui2.js';
+import * as U3 from './ui3.js';
 
-const app = window.app = { G, UI, U2, busy: false, stopReq: false };
+const app = window.app = { G, UI, U2, U3, busy: false, stopReq: false };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 function boot() {
@@ -22,7 +23,7 @@ function boot() {
   addEventListener('pointermove', e => { if (lx === null) return; stage.dragV = (e.clientX - lx) * .008; lx = e.clientX; });
   addEventListener('pointerup', () => { lx = null; stage.dragging = false; });
   addEventListener('resize', () => stage.setFrame(stage.frameMode || 'side'));
-  UI.init(app); U2.init(app);
+  UI.init(app); U2.init(app); U3.init(app);
   setTimeout(() => { const l = document.getElementById('loading'); l.style.opacity = 0; setTimeout(() => l.remove(), 600); window.__ready = true; }, 400);
   U2.titleScreen();
   U2.versionOnBoot();
@@ -31,7 +32,7 @@ function boot() {
 // ---------- scenes ----------
 app.sceneFor = function (info) {
   if (!info) return { set: 'street', anim: 'idle' };
-  if (info.act === 'show') { const v = info.tour && info.tour.venue; return { set: v === 'stadium' ? 'stadium' : v === 'festival' ? 'festival' : 'arena', anim: 'sing' }; }
+  if (info.act === 'show') return { set: G.showSet(info.tour, info.show.city), anim: 'sing' };
   if (info.act === 'opener') return { set: 'arena', anim: 'guitar' };
   if (info.act === 'side') return { set: (info.gig && info.gig.data.set) || 'street', anim: (info.gig && info.gig.data.anim) || 'wave' };
   if (info.act === 'festival') return { set: (info.gig && info.gig.data.set) || 'festival', anim: 'sing' };
@@ -69,8 +70,15 @@ app.play = async function (mode = 'week') {
       const s = G.state();
       if (mode !== 'day' && G.D.dow(s.date) === 1 && steps > 0 && mode === 'week') break;
       { const mon = G.D.monday(s.date); if (!Object.keys(s.plan).some(d => d >= mon && d < G.D.add(mon, 7))) { G.autoPlanWeek(mon); if (mode !== 'deadline') UI.toast('No plan for this week, so your manager filled it in.'); } }
-      const beats = G.runDay(); steps++;
       const fast = mode === 'deadline';
+      { // show night: plan it and perform it yourself, or let it play out
+        const inf = G.dayInfo(s.date);
+        if ((inf.act === 'show' || inf.act === 'opener') && !fast && s.settings.perform !== false && !inf.tour.autoRest && inf.show && !inf.show.done) {
+          const how = await U3.preShow(inf.tour, inf.show);
+          if (how === 'perform' && inf.tour.tonight) inf.tour.tonight.perf = await U3.perform(inf.tour, inf.show, inf.tour.tonight);
+        }
+      }
+      const beats = G.runDay(); steps++;
       await app.handleBeats(beats, fast);
       UI.render();
       if (G.state() !== s) break; // chapter changed
@@ -99,6 +107,7 @@ app.handleBeats = async function (beats, fast) {
     else if (b.release) { await U2.releaseFlow(b.release); dayMs = 200; }
     else if (b.promo) { await U2.promoModal(b.promo); }
     else if (b.premiere) { if (fast) UI.toast(`The "${b.premiere.song.title}" video premieres${b.premiere.day1 ? `: ${G.fmtN(b.premiere.day1)} views in a day` : ` on ${b.premiere.where}`}`, 'good'); else { await U2.premiereEvent(b.premiere); dayMs = 200; } }
+    else if (b.show && b.show.performed) { await U3.showResult(b.show); dayMs = 200; }
     else if (b.show) {
       const t = b.show.tour, first = t.shows.filter(x => x.done).length === 1;
       if (!fast && (first || b.show.rating >= 92 || t.shows.filter(x => x.done).length % 12 === 0)) await U2.showNight(b.show);

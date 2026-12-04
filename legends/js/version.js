@@ -1,8 +1,9 @@
 // The game's version. Bump VERSION, add a line to NOTES and update version.json together;
 // tests/version.mjs checks that they match. The running game compares itself with version.json
 // on the server to tell players when a newer version is out.
-export const VERSION = '1.10.0';
+export const VERSION = '1.11.0';
 export const NOTES = [
+  ['1.11.0', 'Dec 4, 2026', ['Play every show yourself: see the venue and the crowd, tap along to each song, and watch the crowd meter rise', 'Costume changes styled after what the Legends wore on their real tours, with color variants. Pick tonight\'s variant for every act before the show', 'Two surprise songs each night. Fans go wild for songs you haven\'t played on the tour yet', 'Clubs, theaters, arenas and stadiums each have their own stage, with a sign naming the city. Turn show nights off in Live if you\'d rather simulate them']],
   ['1.10.0', 'Dec 4, 2026', ['Era outfits: every album starts a new era with its own look, styled for its decade. Find them all in You → Look → Era wardrobe', 'Tours are planned step by step in Live: book a venue in each city, design the stage (theme, catwalk, pyro, lifts and more), pick choreography, crew and costume changes, build the setlist in order, book rehearsal days and choose an opening act', 'Show nights include costume changes into your era looks, and pyro if you bought it']],
   ['1.9.0', 'Dec 4, 2026', ['Release events: pre-orders, a promo push the week before, release day, a music video premiere and a first-week report', 'Copies sold, streams on each service and video views for every song, with Gold, Platinum and Diamond certifications and stream milestones', 'Studio → Catalog shows your career numbers; tap a song for its stats on every platform']],
   ['1.8.0', 'Dec 4, 2026', ['Each album has a tracklist in Studio: choose which song you write next', 'Name any song before you write it, and type whatever title you like']],

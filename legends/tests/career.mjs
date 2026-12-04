@@ -12,7 +12,7 @@ if (enc) { // play a Legend to the end quickly, then continue in Encore
 const S = G.state(), start = S.date, t0 = Date.now(); let days = 0, lastY = G.D.year(S.date), errs = 0;
 const yearRow = () => {
   const venue = G.riseVenue(); const peaks = S.songs.filter(s => s.peak).map(s => s.peak);
-  console.log(`${lastY}  fans ${G.fmtN(G.fans()).padStart(6)}  money ${G.fmtM(S.money).padStart(7)}  releases ${S.projects.filter(p => p.status === 'released').length.toString().padStart(2)}  shows ${String(S.totals.shows).padStart(4)}  best #${Math.min(...peaks, 999)}  awards ${S.trophies.length}  ach ${Object.keys(S.ach || {}).length}  legacy ${S.legacy | 0}  ${venue}  ${S.label ? S.label.name : S.ownLabel ? 'own label' : 'free agent'}${S.hof ? '  HALL OF FAME' : ''}  energy ${S.energy | 0}  save ${(JSON.stringify(S).length / 1024) | 0}KB`);
+  console.log(`${lastY}  fans ${G.fmtN(G.fans()).padStart(6)}  money ${G.fmtM(S.money).padStart(7)}  releases ${S.projects.filter(p => p.status === 'released').length.toString().padStart(2)}  shows ${String(S.totals.shows).padStart(4)}  best #${Math.min(...peaks, 999)}  awards ${S.trophies.length}  ach ${Object.keys(S.ach || {}).length}  legacy ${S.legacy | 0}  ${venue}  ${S.label ? S.label.name : S.ownLabel ? 'own label' : 'free agent'}${S.hof ? '  HALL OF FAME' : ''}  energy ${S.energy | 0}  save ${(G.save(), JSON.stringify(G.state()).length / 1024) | 0}KB`);
 };
 while (G.D.diff(start, S.date) < years * 365) {
   try {

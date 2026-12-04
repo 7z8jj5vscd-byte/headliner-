@@ -300,6 +300,7 @@ function pLive(body) {
         ${step('setlist', 'Setlist', t.setlist.length >= r.needSet, `${t.setlist.length} songs · flow ${Math.round(fl.score * 100)}%`)}
         ${step('reh', 'Rehearsal schedule', t.rehDone + G.planRehearsals(t).length >= G.rehNeed(t), `${t.rehDone}/${G.rehNeed(t)} done · ${G.planRehearsals(t).length} on the calendar`)}
         ${head ? step('open', 'Opening act', t.opener !== undefined && t.opener !== null, t.opener >= 0 ? G.openerOptions(t)[t.opener].name : t.opener === -1 ? 'No opener' : 'Not chosen') : ''}</div>`;
+      h += `<div class="card"><div class="kv"><span>Play each show yourself</span><button class="btn ghost small" id="lvPerf">${S.settings.perform !== false && !t.autoRest ? 'On' : 'Off'}</button></div><div class="muted small">Before every show you pick costume variants${G.surpriseSlots(t) ? ' and surprise songs' : ''}, then perform it or let it play out.</div></div>`;
       if (head) h += `<div class="card"><h3>Money</h3><div class="kv"><span>Production spent</span><b>${money(G.stageCostAll(t))}</b></div><div class="kv"><span>Ticket price</span><span><button class="btn ghost small st" data-k="price" data-d="-10">−</button> <b>$${t.price}</b> <button class="btn ghost small st" data-k="price" data-d="10">+</button></span></div>
         ${t.revenue ? `<div class="kv"><span>Earned so far</span><b>${money(t.revenue)}</b></div>` : ''}</div>`;
       h += `<details class="card"><summary class="muted small">All ${t.shows.length} dates</summary>${t.shows.slice(0, 140).map(x => `<div class="kv small"><span>${G.D.fmt(x.date)} · ${esc(x.city)}${x.venue ? ' · ' + esc(x.venue) : ''}</span><b>${x.done ? x.rating + '%' : ''}</b></div>`).join('')}</details>`;
@@ -323,7 +324,8 @@ function pLive(body) {
         <div class="kv"><span>Dancers</span><span><button class="btn ghost small st" data-k="dancers" data-d="-1">−</button> <b>${t.dancers}</b> <button class="btn ghost small st" data-k="dancers" data-d="1">+</button></span></div>
         <div class="muted small">Crew costs ${money(G.crewCost(t))} a night.</div></div>
         <div class="card"><h3>Costumes</h3><div class="kv"><span>Costume changes</span><span><button class="btn ghost small cos" data-d="-1">−</button> <b>${t.costumes}</b> <button class="btn ghost small cos" data-d="1">+</button></span></div>
-        <div class="muted small">${money(G.costumeCost(t))} each. On show nights you change into your era looks.</div></div>`;
+        <div class="muted small">${t.realLooks ? 'The costume plan from the real tour is included. ' : ''}${money(G.costumeCost(t))} per extra change. Before each show you pick a variant for every act.</div>
+        ${G.tourActs(t).map((a, i) => `<div class="kv small" style="opacity:${i <= t.costumes ? 1 : .4}"><span>${i + 1}. ${esc(a.name)}</span><b>${a.variants.map(v => `<i class="sw2" style="background:${v.look.topCol}" title="${esc(v.name)}"></i>`).join('')}</b></div>`).join('')}</div>`;
     } else if (tab === 'setlist') {
       const fl = G.setFlow(t), set = t.setlist.map(i => S.songs.find(s => s.id === i)).filter(Boolean), rel = S.songs.filter(s => s.released && !t.setlist.includes(s.id)).sort((a, b) => b.q - a.q);
       h += `<div class="card"><div class="row sb"><h3>Running order · ${set.length}</h3><button class="btn ghost small autoset">Build for me</button></div>
@@ -371,6 +373,7 @@ function pLive(body) {
   on('.ven', el => G.bookVenue(t, el.dataset.c, +el.dataset.v));
   if ($('vAll')) $('vAll').onclick = () => { G.bookAllVenues(t); toast('Every city is booked.', 'good'); render(); };
   on('.opn', el => { t.opener = +el.dataset.i; });
+  if ($('lvPerf')) $('lvPerf').onclick = () => { const onNow = S.settings.perform !== false && !t.autoRest; if (onNow) S.settings.perform = false; else { S.settings.perform = true; t.autoRest = false; } render(); };
   on('.mv', el => G.moveSong(t, el.dataset.s, +el.dataset.d));
   on('.sl', el => { const id = el.dataset.s; const i = t.setlist.indexOf(id); if (i >= 0) t.setlist.splice(i, 1); else if (t.setlist.length < 26) t.setlist.push(id); });
   on('.autoset', () => G.arrangeSet(t, t.kind === 'opener' ? 6 : Math.max(16, Math.min(22, t.setlist.length))));

@@ -1,5 +1,6 @@
 // Game engine: state, the daily simulation, deadlines, releases, tours, mail. No DOM here.
 import { LEGENDS, LEGEND_ORDER } from './legends.js';
+import { TOUR_LOOKS } from './tourlooks.js';
 import { ACTS, FESTIVALS, AWARD_SHOWS, BRANDS, FILMS, TV_SHOWS, FAN_LINES, CRITIC_LINES, apps, platforms } from './world.js';
 
 // The active Legend. CHAPTERS is a live binding, so importers always see the current artist's chapters.
@@ -334,6 +335,7 @@ function buildTour(t) {
     if (tour.shows.length > 140) break;
   }
   if (t.half) tour.shows = tour.shows.filter((_, k) => k % 2 === 0);
+  if (tour.kind !== 'opener' && S.mode === 'legend' && TOUR_LOOKS[tour.id] && !t.costumes) { tour.costumes = Math.min(10, TOUR_LOOKS[tour.id].length - 1); tour.realLooks = true; } // the real tour's costume plan comes with it
   if (!tour.bookBy) { // venues are due four weeks out, or a week from now on a short lead
     let b = D.add(tour.open, -28); const soon = D.add(S.date, 7);
     if (b < soon) b = soon < D.add(tour.open, -3) ? soon : D.add(tour.open, -3);
@@ -406,7 +408,7 @@ export const CHOREO = [
 export const choreoCost = (t, k) => Math.round(CHOREO[k].cost * prodScale(t));
 export function setChoreo(t, k) { const diff = choreoCost(t, k) - choreoCost(t, t.choreo); if (diff > S.money) return false; S.money -= diff; t.choreo = k; return true; }
 export const costumeCost = t => Math.round(prodScale(t) * .25);
-export function setCostumes(t, n) { n = clamp(n, 0, 8); const diff = (n - t.costumes) * costumeCost(t); if (diff > S.money) return false; S.money -= Math.max(0, diff); t.costumes = n; return true; }
+export function setCostumes(t, n) { n = clamp(n, 0, 10); const diff = (n - t.costumes) * costumeCost(t); if (diff > S.money) return false; S.money -= Math.max(0, diff); t.costumes = n; return true; }
 // Openers: three acts offer to open, or you go on alone.
 export function openerOptions(t) {
   const h = hashStr(t.id || t.name);
@@ -496,6 +498,56 @@ export function autoTour(t, full) {
     if (full && !t.theme) t.theme = STAGE_THEMES[hashStr(t.id) % STAGE_THEMES.length];
     if (full && !t.costumes) t.costumes = 2;
   }
+}
+// ---------- tour costumes and surprise songs ----------
+// A tour's costume acts: the real tour's when we have it, otherwise built from your era looks.
+export function tourActs(t) {
+  const base = Object.assign({}, S.look);
+  if (S.mode === 'legend' && TOUR_LOOKS[t.id]) return TOUR_LOOKS[t.id].map(a => ({ name: a.name, real: true, variants: a.variants.map(v => ({ name: v.name, look: Object.assign({}, base, a.look, v.look) })) }));
+  const src = [];
+  if (S.mode === 'legend') for (let n = 1; n <= S.ch; n++) if (LEG.looks[n]) src.push({ name: `${CHAPTERS[n - 1].title} look`, look: Object.assign({}, base, LEG.looks[n]) });
+  for (const w of wardrobe()) src.push({ name: w.name.replace(/ era$/, '') + ' look', look: w.look });
+  if (!src.length) src.push({ name: 'Signature look', look: base });
+  const h = hashStr(t.id);
+  return src.slice(-8).map((a, i) => {
+    const alt = (k) => { const c = ERA_COLORS[(h + i * 5 + k * 3) % ERA_COLORS.length]; return Object.assign({}, a.look, { topCol: c[0], botCol: c[1], shoeCol: c[2] }); };
+    return { name: a.name, variants: [{ name: 'Original', look: a.look }, { name: 'Sequin', look: Object.assign({}, a.look, { topFin: 'sequin' }) }, { name: 'Color swap', look: alt(1) }, { name: 'Tour edition', look: alt(2) }] };
+  });
+}
+// The acts in tonight's show: one per costume change, plus the first outfit.
+export function showActs(t) { const a = tourActs(t); return t.kind === 'opener' ? a.slice(-1) : a.slice(0, Math.max(1, Math.min(a.length, t.costumes + 1))); }
+export const surpriseSlots = t => t.kind === 'opener' ? 0 : 2;
+// Songs that could be a surprise tonight: released, not in the main set. Ones not yet played this tour come first.
+export function surprisePool(t) {
+  const played = new Set(t.played || []);
+  return S.songs.filter(s => s.released && !t.setlist.includes(s.id)).sort((a, b) => (played.has(a.id) - played.has(b.id)) || b.q - a.q);
+}
+function autoTonight(t, sh) {
+  const acts = showActs(t), pool = surprisePool(t), played = new Set(t.played || []);
+  const fresh = pool.filter(s => !played.has(s.id)), from = fresh.length >= 2 ? fresh : pool;
+  const sur = []; while (sur.length < surpriseSlots(t) && from.length) sur.push(from.splice(R() * Math.min(from.length, 12) | 0, 1)[0].id);
+  return { date: sh.date, vars: acts.map(a => R() * a.variants.length | 0), surprise: sur, perf: null };
+}
+export function planTonight(t, sh, o) { t.tonight = Object.assign(autoTonight(t, sh), o || {}, { date: sh.date }); return t.tonight; }
+// How the night's choices land: new surprise songs and costume variants the fans haven't seen yet.
+function applyTonight(t, sh, rating) {
+  const tn = t.tonight && t.tonight.date === sh.date ? t.tonight : autoTonight(t, sh);
+  t.played = t.played || []; t.varSeen = t.varSeen || [];
+  let bonus = 0; const news = [];
+  for (const id of tn.surprise) { if (!t.played.includes(id)) { bonus += 1.5; t.played.push(id); const s = S.songs.find(x => x.id === id); if (s) news.push(s.title); } else bonus -= .5; }
+  tn.vars.forEach((v, i) => { const k = i + ':' + v; if (!t.varSeen.includes(k)) { t.varSeen.push(k); if (sh !== t.shows[0]) bonus += .7; } });
+  let r = tn.perf != null ? rating * .5 + tn.perf * .5 : rating;
+  sh.surprise = tn.surprise.slice(); sh.vars = tn.vars.slice(); sh.performed = tn.perf != null;
+  t.tonight = null;
+  return { rating: Math.round(clamp(r + bonus, 15, 100)), firsts: news, performed: tn.perf != null, perf: tn.perf };
+}
+
+// Which stage set a show night uses: the size of the room you booked in that city.
+export function showSet(t, city) {
+  if (t.venue === 'festival') return 'festnight';
+  if (t.kind === 'opener') return t.cap >= 35000 ? 'stadium' : 'arena';
+  const v = (t.venues || {})[city], tier = v ? v.tier : baseTier(t);
+  return ['clubstage', 'theaterstage', 'arena', 'stadium'][tier];
 }
 export function nextTour() { return S.tours.filter(t => t.status !== 'done' && t.status !== 'cancelled').sort((a, b) => a.open < b.open ? -1 : 1)[0]; }
 
@@ -726,7 +778,8 @@ function doFixed(info, out) {
     const r = tourReady(t);
     const setQ = t.setlist.length ? t.setlist.reduce((a, sid) => a + songQ(S.songs.find(s => s.id === sid) || { q: 50, qw: 50 }), 0) / t.setlist.length : 40;
     const stageQ = t.kind === 'opener' ? 10 : STAGES[t.stage].q;
-    const rating = Math.round(clamp(r.overall * 45 + S.skills.stage * .25 + setQ * .2 + stageQ * .5 + prodQ(t) * .35 + (S.energy - 50) * .1 + (R() - .5) * 10, 15, 100));
+    const rating0 = Math.round(clamp(r.overall * 45 + S.skills.stage * .25 + setQ * .2 + stageQ * .5 + prodQ(t) * .35 + (S.energy - 50) * .1 + (R() - .5) * 10, 15, 100));
+    const night = applyTonight(t, sh, rating0); const rating = night.rating;
     const ven = t.venues[sh.city], cap = ven ? ven.cap : t.cap, op = t.opener >= 0 && openerOptions(t)[t.opener];
     const fill = t.kind === 'opener' ? .85 : clamp(cityDemand(t, sh.city) / cap, .25, 1);
     const att = Math.round(cap * fill);
@@ -738,7 +791,8 @@ function doFixed(info, out) {
     S.energy = clamp(S.energy - 22, 0, 100); S.skills.stage = Math.min(100, S.skills.stage + .25); S.totals.shows++;
     const f = addFans(att * (t.kind === 'opener' ? .015 : .03) * (rating / 70));
     S.hype = clamp(S.hype + .8, 0, 100);
-    out.push({ show: { tour: t, city: sh.city, venue: sh.venue, rating, att, cap, money, fans: f } });
+    if (night.firsts.length) addFans(att * .004 * night.firsts.length);
+    out.push({ show: { tour: t, sh, city: sh.city, venue: sh.venue, rating, att, cap, money, fans: f, firsts: night.firsts, performed: night.performed, perf: night.perf } });
     if (t.shows.every(x => x.done) && t.farewell) out.push({ farewellDone: true });
     if (t.shows.every(x => x.done)) { t.status = 'done'; const avg = Math.round(t.ratingSum / t.shows.length); const pts = sc(Math.round(avg * 1.6), 'shows'); out.push({ toast: `${t.name} is over. ${t.shows.length} shows, ${avg}% average rating. +${pts}`, good: true }); news(`${S.name} wraps ${t.name} after ${t.shows.length} shows`); }
   } else if (info.act === 'side') {
@@ -1270,7 +1324,7 @@ function migrate(all) {
 function slimForSave(s) { // keep saves small over long careers
   if (s.posts.length > 60) s.posts = s.posts.slice(0, 60); // lists are newest-first
   for (const k of Object.keys(s.plan)) if (k < D.add(s.date, -14)) delete s.plan[k];
-  for (const t of s.tours) if (t.status === 'done' && t.venues) { delete t.venues; for (const x of t.shows) delete x.venue; }
+  for (const t of s.tours) if (t.status === 'done' && (t.venues || t.played)) { delete t.venues; delete t.played; delete t.varSeen; for (const x of t.shows) { delete x.venue; delete x.surprise; delete x.vars; delete x.performed; } }
 }
 export function save() {
   if (S && S.retired) return;

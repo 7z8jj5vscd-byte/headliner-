@@ -292,6 +292,33 @@ const SETS = {
     const bm = beams(g, [[-3, 6, -2, .15, .45], [3, 6, -2, .15, -.45]], '#fff0d0');
     return { g, clear: '#140608', key: ['#fff4e0', 3], rim: ['#ff5a6a', 2], hemi: ['#ffd0d0', '#2a0a0a', .6], blur: 6 };
   },
+  clubstage() { // a small club: brick wall, a low stage and a packed room right at the edge
+    const g = new THREE.Group();
+    plane(g, 16, 8, M('#fff', { map: brickTex('#5a3a32', '#2a1a16'), roughness: .85 }), 0, 4, -3.8);
+    floor(g, M('#1a1414', { roughness: .4, clearcoat: .6 }));
+    for (let r = 0; r < 2; r++) bulbs(g, new THREE.Vector3(-5, 3.6 - r * .3, -3.5 + r), new THREE.Vector3(5, 3.6 - r * .3, -3.5 + r), 14, '#ff9a5a', .4, 5);
+    const bm = beams(g, [[-2.5, 4.4, -2, .25, .35], [2.5, 4.4, -2, .25, -.35]], '#ff7ab8');
+    box(g, 12, .8, .3, M('#0e0a0a'), 0, -.4, 1.6);
+    const pit = new THREE.Group(); pit.position.y = -.8; g.add(pit);
+    const crowd = new Crowd(pit, 160, [-6, 6, 2.0, 9], { scale: 1.05, phones: .3 });
+    return { g, clear: '#120808', key: ['#ffd0b0', 2.4], rim: ['#ff5aa0', 3], hemi: ['#ff9a7a', '#200808', .6], blur: 5, crowd: [crowd],
+      update: t => bm.forEach((b, i) => { b.rotation.z = b.userData.base[1] + s(t * .9 + i * 2) * .3; }) };
+  },
+  theaterstage() { // a theater: red curtains behind, rows of seats out front, a balcony of phone lights
+    const g = new THREE.Group();
+    const red = M('#b3122a', { roughness: .6, sheen: 1, sheenColor: new THREE.Color('#ff6a7a') });
+    for (let i = 0; i < 28; i++) { const m = cyl(g, .22, .22, 9, red, -7 + i * .52, 4.5, -4.2, 12); m.scale.z = .5; }
+    floor(g, M('#fff', { map: woodTex('#5a3a22', '#4c311c') }));
+    for (let i = 0; i < 12; i++) sph(g, .07, E('#ffe6a8', 5), -5.5 + i, .08, 1.5);
+    const bm = beams(g, [[-3, 6, -2, .15, .45], [3, 6, -2, .15, -.45]], '#fff0d0');
+    box(g, 14, 1.1, .3, M('#2a140c'), 0, -.55, 1.7);
+    const pit = new THREE.Group(); pit.position.y = -1.1; g.add(pit);
+    const crowd = new Crowd(pit, 320, [-9, 9, 2.4, 15], { scale: 1.05, phones: .2 });
+    const bal = new THREE.Group(); bal.position.y = 2.2; g.add(bal);
+    const dots = new Crowd(bal, 260, [-12, 12, 15, 21], { scale: 1.2, phones: .5 });
+    return { g, clear: '#140608', key: ['#fff4e0', 3], rim: ['#ff5a6a', 2.2], hemi: ['#ffd0d0', '#2a0a0a', .6], blur: 5, crowd: [crowd, dots],
+      update: t => bm.forEach((b, i) => { b.rotation.z = b.userData.base[1] + s(t * .5 + i * 2) * .2; }) };
+  },
   arena(o = {}) {
     const g = new THREE.Group();
     const big = o.big;
@@ -582,6 +609,13 @@ export class Stage {
       fx.conf.forEach((c, i) => { c.y -= c.v * dt; if (c.y < 0) c.y = 4 + R() * 2; p.setXYZ(i, c.x + s(this.t * 1.5 + c.ph) * .15, c.y, c.z); });
       p.needsUpdate = true;
     }
+  }
+  // A sign above the stage naming the city, for show nights. setBanner(null) removes it.
+  setBanner(text) {
+    if (this.banner) { this.actors.remove(this.banner); this.banner.geometry.dispose(); this.banner.material.map.dispose(); this.banner.material.dispose(); this.banner = null; }
+    if (!text) return;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.3), new THREE.MeshBasicMaterial({ map: textTex(text, { w: 1024, h: 256, font: `900 ${Math.min(120, Math.round(1700 / text.length))}px system-ui`, col: '#fff', glow: '#ff4ad5' }), transparent: true, color: new THREE.Color(2.2, 2.2, 2.2), depthWrite: false }));
+    m.position.set(0, 4.5, -3.4); this.actors.add(m); this.banner = m;
   }
   setCrowdEnergy(e) { if (this.cur && this.cur.crowd) this.cur.crowd.forEach(c => c.energy = e); }
   // framing presets: 'side' (artist on the left, menu on the right), 'center', 'event'

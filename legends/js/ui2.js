@@ -214,7 +214,7 @@ export async function showNight(sh) {
   const fx = (t.extras || []).includes('pyro') ? ['confetti', 'lights'] : ['lights'];
   app.stage.setCrowdEnergy(sh.rating / 100); setTimeout(() => SFX.play('crowd', sh.rating / 100), 600);
   await cinematic({
-    set: ((t.venues || {})[sh.city] || {}).tier === 3 || (!(t.venues || {})[sh.city] && t.venue === 'stadium') ? 'stadium' : t.venue === 'festival' ? 'festival' : 'arena', anim: t.kind === 'opener' ? 'guitar' : 'sing', frame: { yaw: Math.PI * .85, h: 1.5, dist: 6.5 }, yaw: -.6, zoom: .2,
+    set: G.showSet(t, sh.city), anim: t.kind === 'opener' ? 'guitar' : 'sing', frame: { yaw: Math.PI * .85, h: 1.5, dist: 6.5 }, yaw: -.6, zoom: .2,
     kicker: first ? 'Opening night' : 'Tonight', title: `${t.name} · ${sh.venue || sh.city}`,
     lines: [`${G.fmtN(sh.att)}${sh.cap ? ' of ' + G.fmtN(sh.cap) : ''} seats filled in ${sh.city}. ${sh.rating >= 90 ? 'The loudest crowd of the tour.' : sh.rating >= 75 ? 'The crowd sings every word.' : sh.rating >= 55 ? 'A decent night. A few rough spots.' : 'It doesn\'t come together tonight.'}`,
       `Show rating ${sh.rating}% · ${G.fmtM(sh.money)} · +${G.fmtN(sh.fans)} fans`],
