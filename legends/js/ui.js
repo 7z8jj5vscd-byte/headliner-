@@ -91,6 +91,7 @@ function renderMenu() {
       tile('week', 'This week', 'Week', `${today.fixed ? '★ ' : ''}Today: ${esc(today.label)}${G.opportunities().length ? ' · ' + G.opportunities().length + ' new opportunit' + (G.opportunities().length > 1 ? 'ies' : 'y') : ''}`, true, G.opportunities().length),
       tile('studio', 'Write · record · mix', 'Studio', op ? `${esc(op.title)}: ${pr.w}/${pr.n} written, ${pr.m} mixed` : 'No open projects'),
       tile('live', 'Tours & shows', 'Live', t ? `${esc(t.name)} · ${G.D.fmt(t.open)}` : 'No tour booked'),
+      tile('charts', 'Billboard & streaming', 'Charts', (() => { const e = app.U5 && G.state().cs ? app.U5.topLine() : ''; return e || 'Hot 100, Billboard 200 and more'; })()),
       tile('career', 'Calendar & score', 'Career', `Score ${Math.round(S.score)}${S.trophies.length ? ' · ' + S.trophies.length + ' 🏆' : ''}`),
       tile('phone', apps(y).phone === 'flip' ? 'Flip phone' : apps(y).phone === 'desk' ? 'Front desk' : 'Phone', apps(y).phone === 'desk' ? 'Office' : 'Phone', `${unread ? unread + ' unread · ' : ''}${apps(y).social}, Mail, ${apps(y).stream}`, false, unread),
       tile('you', 'Skills & look', 'You', `Write ${Math.round(S.skills.write)} · Vocals ${Math.round(S.skills.vocal)}`),
@@ -133,7 +134,7 @@ function renderPanel() {
   const body = $('pBody'); if (!body) return;
   const keep = body.scrollTop;
   $('pTabs').innerHTML = ''; $('pExtra').innerHTML = '';
-  ({ week: pWeek, studio: pStudio, live: pLive, career: pCareer, you: pYou }[panel] || (() => { }))(body);
+  ({ week: pWeek, studio: pStudio, live: pLive, career: pCareer, you: pYou, charts: b => app.U5.panel(b) }[panel] || (() => { }))(body);
   body.scrollTop = keep;
 }
 const on = (sel, fn) => document.querySelectorAll(sel).forEach(el => el.onclick = e => { e.stopPropagation(); fn(el, e); render(); });
@@ -450,7 +451,8 @@ function pCareer(body) {
     if (S.mode === 'legend') h += `<div class="card"><h3>You vs history</h3><div class="kv"><span>Your fans</span><b>${G.fmtN(G.fans())}</b></div><div class="kv"><span>Real fans on this date (est.)</span><b>${G.fmtN(G.histFans())}</b></div><div class="kv"><span>Ratio</span><b>${Math.round(S.fanMult * 100)}%</b></div></div>`;
     if (S.results) h += `<div class="card"><h3>Chapter grades</h3>${Object.values(S.results).map(r => `<div class="kv"><span>Ch. ${r.ch} · ${esc(r.title)}</span><b style="color:var(--gold)">${r.grade}</b></div>`).join('')}</div>`;
   } else if (tab === 'trophy') {
-    h += S.trophies.length ? S.trophies.map(t => `<div class="card row"><span style="font-size:28px">🏆</span><div><b>${esc(t.name)}</b><div class="muted small">${esc(t.show)} · ${G.D.fmt(t.date, { month: 'short', year: 'numeric' })}</div></div></div>`).join('') : '<div class="card muted">No trophies yet.</div>';
+    const by = {}; for (const t of S.trophies) by[t.show] = (by[t.show] || 0) + 1;
+    h += S.trophies.length ? `<div class="card"><h3>${S.trophies.length} award${S.trophies.length > 1 ? 's' : ''}</h3>${Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="kv"><span>${esc(k)}</span><b>${v} 🏆</b></div>`).join('')}</div>` + S.trophies.slice().reverse().slice(0, 60).map(t => `<div class="card row"><span style="font-size:28px">🏆</span><div><b>${esc(t.name)}</b><div class="muted small">${esc(t.show)} · ${G.D.fmt(t.date, { month: 'short', year: 'numeric' })}</div></div></div>`).join('') : '<div class="card muted">No awards yet. Nominations come from your releases, charts, videos and tours.</div>';
   } else if (tab === 'legacy') {
     const yrs = G.careerYears(), got = S.ach || {};
     h += `<div class="card"><div class="row sb"><h3>Legacy</h3><b style="font-size:26px;color:var(--gold)">${G.fmtN(S.legacy || G.legacyScore())}</b></div>
@@ -490,6 +492,7 @@ function pYou(body) {
       <div class="lbl muted small" style="margin-top:8px">Extras</div><div class="opts"><button class="opt lt${L.glasses ? ' on' : ''}" data-k="glasses">Sunglasses</button><button class="opt lt${L.phones ? ' on' : ''}" data-k="phones">Headphones</button><button class="opt lt${L.bangs ? ' on' : ''}" data-k="bangs">Bangs</button><button class="opt lt${L.necklace ? ' on' : ''}" data-k="necklace">Necklace</button></div></div>`;
   } else {
     h += `<div class="card"><div class="kv"><span>Studio minigames</span><button class="btn ghost small" id="sMini">${S.settings.minigames ? 'On' : 'Off'}</button></div>
+      <div class="kv"><span>Chart day pop-ups</span><button class="btn ghost small" id="sChart">${S.settings.chartDay === false ? 'Off' : 'On'}</button></div>
       <div class="kv"><span>Sound effects</span><span><button class="btn ${SFX.soundOn() ? '' : 'ghost'} small" id="sSnd">${SFX.soundOn() ? 'On' : 'Off'}</button></span></div>
       <div class="kv"><span>Play speed</span><span>${[1, 2, 3].map(v => `<button class="btn ${S.settings.speed === v ? '' : 'ghost'} small spd" data-v="${v}">${v}x</button>`).join(' ')}</span></div></div>
       <div class="card"><div class="kv"><span>Version ${VERSION}</span><button class="btn ghost small" id="sVer">What's new</button></div></div>
@@ -511,6 +514,7 @@ function pYou(body) {
   if ($('sMini')) {
     $('sVer').onclick = () => app.U2.whatsNew();
     $('sMini').onclick = () => { S.settings.minigames = !S.settings.minigames; render(); };
+    $('sChart').onclick = () => { S.settings.chartDay = S.settings.chartDay === false; render(); };
     $('sSave').onclick = () => { G.save(); toast('Saved.', 'good'); };
     $('sTitle').onclick = () => { G.save(); closePanel(); app.U2.titleScreen(); };
     $('sHelp').onclick = () => app.U2.howToPlay();

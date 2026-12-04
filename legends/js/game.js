@@ -1,6 +1,8 @@
 // Game engine: state, the daily simulation, deadlines, releases, tours, mail. No DOM here.
 import { LEGENDS, LEGEND_ORDER } from './legends.js';
 import { TOUR_LOOKS } from './tourlooks.js';
+import * as CH from './charts.js';
+import * as AW from './awards.js';
 import { ACTS, FESTIVALS, AWARD_SHOWS, BRANDS, FILMS, TV_SHOWS, FAN_LINES, CRITIC_LINES, apps, platforms, HIST_GENRE, genreTrend, genreParent, genresIn, genreName } from './world.js';
 
 // The active Legend. CHAPTERS is a live binding, so importers always see the current artist's chapters.
@@ -50,6 +52,8 @@ function curve(date) {
 
 let S = null;
 export const state = () => S;
+// engine helpers shared with charts.js and awards.js
+export const _x = { sc: (n, c) => sc(n, c), addFans: n => addFans(n), swingFans: g => swingFans(g), freeDay: d => freeDay(d), id: p => id(p) };
 let uid = 1; const id = p => p + (uid++) + '_' + (R() * 1e6 | 0);
 
 function blankState(o) {
@@ -220,7 +224,7 @@ export function newLegend(n = 1, carry, lid) {
   S = blankState(prev ? {
     money: prev.money, fanMult: prev.fanMult, followers: prev.followers, score: prev.score, skills: prev.skills,
     songs: prev.songs.filter(s => s.released), trophies: prev.trophies, unlocked: prev.unlocked, history: prev.history, totals: prev.totals,
-    settings: prev.settings, flags: prev.flags, posts: prev.posts.slice(0, 40), mail: prev.mail.filter(m => !m.done).slice(0, 10),
+    settings: prev.settings, flags: prev.flags, rv: prev.rv, cs: prev.cs, aw: prev.aw, posts: prev.posts.slice(0, 40), mail: prev.mail.filter(m => !m.done).slice(0, 10),
   } : {});
   S.mode = 'legend'; S.legend = LEG.id; S.ch = n; S.date = ch.start; S.name = LEG.name; S.genre = LEG.genre(n);
   S.look = Object.assign({}, LEG.looks[n]);
@@ -689,6 +693,7 @@ export function runDay() {
     if (m.status === 'wrapped' && date >= m.release) { m.status = 'out'; const f = addFans(fans() * .03 + 5000); out.push({ toast: `${m.title} is in theaters. +${fmtN(f)} fans`, good: true }); news(`${m.title} opens in theaters, with ${S.name} in the cast`); }
   }
   checkDeadlines(out);
+  AW.daily(out);
   S.history.push({ d: date, a });
   if (S.history.length > 400) S.history.shift();
   // advance
@@ -802,6 +807,8 @@ function doFixed(info, out) {
     S.energy = clamp(S.energy - 15, 0, 100); out.push({ caption: `On set: ${info.movie.title}, as ${info.movie.role}` });
   } else if (info.act === 'festival' || info.act === 'awardshow' || info.act === 'tvgig') {
     out.push({ gig: info.gig }); info.gig.done = true;
+  } else if (info.act === 'ceremony') {
+    out.push({ ceremony: info.gig.data.key }); info.gig.done = true;
   } else if (info.act === 'release') {
     out.push({ caption: `Release day: ${info.project.title}` });
   }
@@ -854,6 +861,7 @@ export function doRelease(p, how) { // how: 'full' | 'cut' | 'delay'
   }
   if (p.promoBoost) { units = Math.round(units * p.promoBoost); perf *= p.promoBoost; } // the promo push you chose
   { const gm = genreMult(p) * rolloutMult(p); units = Math.round(units * gm); perf *= gm; } // genre and rollout plan
+  { const c = S.mode === 'rise' && CH.clashFor(p); if (c) { units = Math.round(units * (c.size > 4 ? .85 : .92)); news(`${p.title} goes head to head with ${c.artist}'s ${c.title}`); } }
   p.genre = projGenre(p); S.subgenre = p.genre; S.genre = genreParent(p.genre);
   if (p.quietDrop) S.hype = clamp(S.hype + 25, 0, 100);
   const rating = Math.round(clamp(avgQ + (R() - .5) * 10 - (how === 'cut' ? 6 : 0), 20, 99));
@@ -940,6 +948,8 @@ export function genreMult(p, g = projGenre(p)) {
   return m;
 }
 export function setGenre(p, g) { p.genre = g; }
+// Rise: move a release date (to dodge a big rival album). Masters move with it.
+export function moveRelease(p, days) { if (S.mode !== 'rise' || p.status !== 'open') return false; p.release = D.add(p.release, days); p.due = D.add(p.due, days); p.clashW = false; news(`${p.title} moves to ${D.fmt(p.release)}`); return true; }
 export function genreOptions(p) { const y = D.year(p.release || S.date); return genresIn(y).map(g => ({ id: g.id, name: g.name, trend: genreTrend(g.id, y), fit: genreFit(lastGenre(), g.id), mult: genreMult(p, g.id), hist: histGenre(p) === g.id })); }
 
 // ---------- holiday songs ----------
@@ -1180,16 +1190,12 @@ function weekly(out) {
   }
   { const n = S._wkNotes || []; delete S._wkNotes; if (n.length === 1) out.push({ toast: n[0] + '!', good: true }); else if (n.length > 1) out.push({ toast: `${n[0]}, plus ${n.length - 1} more milestone${n.length > 2 ? 's' : ''} this week. See Studio → Catalog.`, good: true }); }
   projectStats(out);
-  // chart ranks relative to the year's #1
-  // In Rise the competition changes every week: some weeks another star drops a monster hit.
+  // the charts: your songs against the rival field. In Rise the competition changes every week:
+  // some weeks another star drops a monster hit.
   const comp = S.mode === 'rise' ? .85 * (.8 + R() * 1.4) * (R() < .3 ? 2.2 : 1) * (1 + Math.min(1.5, careerYears() * .05)) : 1;
-  const top = (metric === 'sales' ? (S.mode === 'rise' ? 1.5e6 : 2.5e5) : 3e7) * comp;
-  const used = new Set(); // one song per chart position: only your biggest song can be No. 1 this week
-  for (const s of rel.slice().sort((a, b) => b.week - a.week)) {
-    const k = s.week / top; let r = k >= 1 ? 1 : k < .004 ? 0 : Math.max(1, Math.round(100 * Math.pow(1 - Math.sqrt(k), 1.6)));
-    if (r) { while (used.has(r)) r++; if (r > 100) r = 0; else used.add(r); }
-    s.rank = r; if (r && (!s.peak || r < s.peak)) s.peak = r;
-  }
+  CH.chartWeek((metric === 'sales' ? (S.mode === 'rise' ? 1.5e6 : 2.5e5) : 3e7) * comp, out);
+  for (const p of S.projects) if (p.status === 'open' && p.type !== 'single' && !p.clashW && p.release && D.diff(S.date, p.release) <= 56 && D.diff(S.date, p.release) > 3) { const c = CH.clashFor(p); if (c) { p.clashW = true; out.push({ clash: { p, c } }); } }
+  AW.weekly(out);
   S.catalogPlays = total;
   const T = metric === 'sales' ? 6e5 : 3e8, paid = total <= T ? total : T + (total - T) * (metric === 'sales' ? .08 : .2); // huge catalogs: most of it is old songs at low rates
   const royalty = paid * (metric === 'sales' ? .9 : .004) * (S.mode === 'rise' ? (S.label ? .7 : S.ownLabel ? 1.25 : 1) : 1);
@@ -1297,13 +1303,7 @@ function riseMail(out) {
       out.push({ toast: `Festival invite: ${fe.name}` });
     }
   }
-  for (const a of AWARD_SHOWS) {
-    const date = `${y}-${String(a.month).padStart(2, '0')}-${String(a.day).padStart(2, '0')}`, lead = D.diff(S.date, date);
-    if (lead > 28 && lead <= 35 && f >= a.min && (!a.genre || a.genre === S.genre)) {
-      const best = S.songs.filter(s => s.released).sort((x, z) => z.q - x.q)[0];
-      if (best) addMail(a.name, `You're nominated at the ${a.name}`, `"${best.title}" is nominated. The show is ${D.fmt(date)}.`, 'offer', { type: 'awardshow', name: a.name, date: freeDay(date), q: best.q, label: `${a.name}` });
-    }
-  }
+  // award shows: see awards.js
   if (R() < .05 && f > 3e5) { const fl = pick(FILMS); const pay = Math.round(1e5 + f * .03); addMail('Talent agency', `Film offer: ${fl.title}`, `A ${fl.genre} wants you as ${fl.role}. 5 shoot days, pays ${fmtM(pay)}.`, 'offer', { type: 'movie', title: fl.title, role: fl.role, pay, days: 5 }); }
 }
 function freeDay(d) { return fixedFor(d) ? D.add(d, 1) : d; }
@@ -1473,6 +1473,10 @@ export function load(mode, lid) {
   S = s; S.legend = S.legend || (S.mode === 'legend' ? 'taylor' : S.legend);
   setLegend(S.mode === 'legend' ? S.legend : (S.legend || 'taylor'));
   if (all.unlocked) S.unlocked = Object.assign(S.unlocked || {}, all.unlocked);
+  { const RN = { Pulse: 'Spotify', Wavelength: 'Apple Music', 'Harbor Radio': 'Pandora', 'Harbor Music': 'Pandora', Groove: 'Amazon Music', Reel: 'YouTube' }; // streaming services got their real names in 1.13
+    const fix = o => { if (!o) return o; const n = {}; for (const [k, v] of Object.entries(o)) n[RN[k] || k] = (n[RN[k] || k] || 0) + v; return n; };
+    for (const x of S.songs || []) { if (x.plat) x.plat = fix(x.plat); if (x.vplat) x.vplat = fix(x.vplat); }
+    for (const p of S.projects || []) if (p.fwPlat) p.fwPlat = fix(p.fwPlat); }
   for (const t of S.tours || []) { // tours saved before tour planning had steps
     t.venues = t.venues || {}; t.extras = t.extras || []; t.choreo = t.choreo || 0; t.costumes = t.costumes || 0;
     if (!t.bookBy) t.bookBy = t.status === 'planning' && D.add(t.open, -28) < S.date ? D.add(S.date, Math.min(7, Math.max(0, D.diff(S.date, t.open) - 3))) : D.add(t.open, -28);

@@ -136,7 +136,7 @@ export function apps(year) {
     social: year < 2003 ? 'Fan Club' : year < 2009 ? 'Spaces' : 'Chirp',
     photo: year >= 2012 ? 'Lens' : null,
     video: year >= 2019 ? 'Loopr' : null,
-    stream: year < 2011 ? 'Pulse Charts' : 'Pulse',
+    stream: year < 2003 ? 'Charts' : year < 2011 ? 'iTunes' : 'Spotify',
     phone: year < 1997 ? 'desk' : year < 2009 ? 'flip' : 'smart',
     metric: year < 2011 ? 'sales' : 'streams',
   };
@@ -154,11 +154,12 @@ export const CRITIC_LINES = {
   bad: ['Unfinished in places.', 'A misstep.', 'The songs are not there yet.'],
 };
 
-// Where people buy, stream and watch music in a given year (fictional services), with each one's share.
+// Where people buy, stream and watch music in a given year, with each service's share.
 export function platforms(y) {
   return {
-    sales: y < 1983 ? 'Records & tapes' : y < 2003 ? 'CDs & tapes' : y < 2014 ? 'CDs & downloads' : 'CDs, vinyl & downloads',
-    streams: y < 2008 ? [] : y < 2015 ? [['Pulse', .6], ['Wavelength', .3], ['Harbor Radio', .1]] : [['Pulse', .5], ['Wavelength', .28], ['Harbor Music', .14], ['Groove', .08]],
-    video: y < 1981 ? null : y < 2005 ? 'music TV' : y < 2019 ? [['Reel', 1]] : [['Reel', .78], ['Loopr', .22]],
+    sales: y < 1983 ? 'Records & tapes' : y < 2003 ? 'CDs & tapes' : y < 2014 ? 'CDs & iTunes downloads' : 'CDs, vinyl & downloads',
+    streams: y < 2008 ? [] : y < 2011 ? [['Pandora', .55], ['Rhapsody', .25], ['Spotify', .2]] : y < 2015 ? [['Spotify', .55], ['Pandora', .3], ['Rhapsody', .15]]
+      : y < 2018 ? [['Spotify', .5], ['Apple Music', .3], ['Pandora', .12], ['Tidal', .08]] : [['Spotify', .47], ['Apple Music', .27], ['Amazon Music', .14], ['YouTube Music', .08], ['Tidal', .04]],
+    video: y < 1981 ? null : y < 2005 ? 'MTV' : y < 2019 ? [['YouTube', 1]] : [['YouTube', .78], ['Loopr', .22]],
   };
 }
