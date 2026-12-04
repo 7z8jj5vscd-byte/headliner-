@@ -318,10 +318,14 @@ export function finishRecording(song, acc) { // acc 0..1 from the take minigame
 }
 
 // ---------- tours ----------
+// A headline tour is planned in steps: venues for each city, stage design, choreography,
+// costumes, an opening act, a setlist in a good order, and enough rehearsal days for all of it.
 // Nightly cost of band and dancers scales with the size of the room.
-export function crewCost(t) { const per = 150 + t.cap * .12; return t.band * per + t.dancers * per * .6; }
+export function crewCost(t, cap = t.cap) { const per = 150 + cap * .12; return t.band * per + t.dancers * per * .6; }
+const hashStr = s => { let h = 7; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
 function buildTour(t) {
-  const tour = Object.assign({ status: 'planning', band: t.kind === 'opener' ? 3 : 0, dancers: 0, stage: t.kind === 'opener' ? 1 : 0, setlist: [], rehDone: 0, price: t.price || 0, revenue: 0, ratingSum: 0 }, JSON.parse(JSON.stringify(t)));
+  const tour = Object.assign({ status: 'planning', band: t.kind === 'opener' ? 3 : 0, dancers: 0, stage: t.kind === 'opener' ? 1 : 0, setlist: [], rehDone: 0, price: t.price || 0, revenue: 0, ratingSum: 0,
+    venues: {}, extras: [], theme: null, choreo: 0, costumes: 0 }, JSON.parse(JSON.stringify(t)));
   tour.shows = [];
   let d = tour.open, i = 0; const every = t.every || (t.kind === 'opener' ? 3 : 2);
   while (d <= tour.end) {
@@ -330,30 +334,168 @@ function buildTour(t) {
     if (tour.shows.length > 140) break;
   }
   if (t.half) tour.shows = tour.shows.filter((_, k) => k % 2 === 0);
+  if (!tour.bookBy) { // venues are due four weeks out, or a week from now on a short lead
+    let b = D.add(tour.open, -28); const soon = D.add(S.date, 7);
+    if (b < soon) b = soon < D.add(tour.open, -3) ? soon : D.add(tour.open, -3);
+    tour.bookBy = b;
+  }
   return tour;
 }
-export function tourReady(t) {
-  const needSet = t.kind === 'opener' ? 5 : 12;
-  const items = {
-    rehearsal: Math.min(1, t.rehDone / t.rehearse),
-    band: t.kind === 'opener' ? 1 : Math.min(1, t.band / 6),
-    stage: t.kind === 'opener' ? 1 : (t.stage > 0 ? 1 : 0),
-    setlist: Math.min(1, t.setlist.length / needSet),
-  };
-  const overall = t.kind === 'opener' ? items.rehearsal * .7 + items.setlist * .3 : items.rehearsal * .4 + items.band * .2 + items.stage * .15 + items.setlist * .25;
-  return { items, overall, needSet };
+export const tourCities = t => [...new Set(t.shows.map(x => x.city))];
+// Venue sizes. A tour's own size is the middle choice; one size down is safer, one size up is a gamble.
+export const VENUE_TIERS = [
+  { id: 'club', name: 'Club', cap: 400, words: ['Ballroom', 'Club', 'Room', 'Lounge'] },
+  { id: 'theater', name: 'Theater', cap: 2500, words: ['Theatre', 'Music Hall', 'Palace', 'Auditorium'] },
+  { id: 'arena', name: 'Arena', cap: 15000, words: ['Arena', 'Center', 'Garden', 'Coliseum'] },
+  { id: 'stadium', name: 'Stadium', cap: 50000, words: ['Stadium', 'Field', 'Dome', 'Park'] },
+];
+const baseTier = t => t.club ? 0 : t.cap >= 35000 ? 3 : t.cap >= 7000 ? 2 : t.cap >= 1200 ? 1 : 0;
+// How many tickets a city wants per night: big cities and your hometown want more.
+export function cityDemand(t, city) {
+  const m = .7 + (hashStr(city) % 61) / 100 + (S.home && city === S.home ? .5 : 0);
+  const op = t.opener >= 0 && openerOptions(t)[t.opener];
+  const perShow = Math.min(fans() / 40, fans() * .3 / Math.max(1, t.shows.length)); // a long tour spreads the same fans over more nights
+  return perShow * m * (1 + (op ? op.draw : 0));
 }
+export function venueOptions(t, city) {
+  const b = baseTier(t), out = [];
+  for (const k of [b - 1, b, b + 1]) {
+    if (k < 0 || k >= VENUE_TIERS.length) continue;
+    const T = VENUE_TIERS[k], cap = k === b ? t.cap : T.cap;
+    out.push({ tier: k, cap, name: `${city} ${T.words[hashStr(city + k) % T.words.length]}`, kind: T.name, demand: Math.round(cityDemand(t, city)), rent: Math.round(cap * t.price * .06), fill: clamp(cityDemand(t, city) / cap, .25, 1) });
+  }
+  return out;
+}
+export function bookVenue(t, city, tier) { const o = venueOptions(t, city).find(v => v.tier === tier); if (o) t.venues[city] = { tier, cap: o.cap, name: o.name }; }
+export function bookAllVenues(t) { for (const c of tourCities(t)) if (!t.venues[c]) bookVenue(t, c, baseTier(t)); }
+const venuesBooked = t => { const cs = tourCities(t); return cs.filter(c => t.venues[c]).length / cs.length; };
+// Stage design: a base production plus extra pieces and a theme.
 export const STAGES = [
   { name: 'Bare stage', cost: 0, q: 0 },
   { name: 'Lights & screens', cost: 1, q: 8 },
   { name: 'Themed set', cost: 4, q: 16 },
   { name: 'Spectacle', cost: 12, q: 26 },
 ];
-export function stageCost(t, k) { const scale = t.club ? 5e3 : t.venue === 'stadium' ? 1e6 : t.venue === 'arena' ? 2.5e5 : 5e4; return STAGES[k].cost * scale; }
+export const STAGE_EXTRAS = [
+  { id: 'catwalk', name: 'Catwalk', cost: .5, q: 3 },
+  { id: 'bstage', name: 'B-stage in the crowd', cost: .6, q: 3 },
+  { id: 'pyro', name: 'Pyro & fireworks', cost: 1, q: 4 },
+  { id: 'lifts', name: 'Hydraulic lifts', cost: 1.2, q: 4, need: 1 },
+  { id: 'ledfloor', name: 'LED floor', cost: 1.5, q: 5, need: 1 },
+  { id: 'flying', name: 'Flying rig', cost: 2.5, q: 6, need: 2 },
+];
+export const STAGE_THEMES = ['Era by era', 'Runway', 'In the round', 'Cinematic', 'Stripped back', 'Future world'];
+const prodScale = t => t.club ? 5e3 : t.venue === 'stadium' ? 1e6 : t.venue === 'arena' ? 2.5e5 : 5e4;
+export function stageCost(t, k) { return STAGES[k].cost * prodScale(t); }
+export function extraCost(t, x) { return Math.round(x.cost * prodScale(t)); }
+export function toggleExtra(t, xid) {
+  const x = STAGE_EXTRAS.find(e => e.id === xid); if (!x) return 'none';
+  const i = t.extras.indexOf(xid);
+  if (i >= 0) { t.extras.splice(i, 1); S.money += extraCost(t, x) * .5; return 'off'; } // half back when you cancel an order
+  if ((x.need || 0) > t.stage) return 'stage';
+  if (extraCost(t, x) > S.money) return 'money';
+  S.money -= extraCost(t, x); t.extras.push(xid); return 'on';
+}
+// Choreography: bigger routines look better but need dancers and rehearsal days.
+export const CHOREO = [
+  { name: 'Freestyle', cost: 0, q: 0, days: 0, dancers: 0 },
+  { name: 'Simple moves', cost: .2, q: 4, days: 2, dancers: 2 },
+  { name: 'Full routines', cost: .6, q: 9, days: 4, dancers: 4 },
+  { name: 'Iconic set pieces', cost: 1.5, q: 15, days: 7, dancers: 8 },
+];
+export const choreoCost = (t, k) => Math.round(CHOREO[k].cost * prodScale(t));
+export function setChoreo(t, k) { const diff = choreoCost(t, k) - choreoCost(t, t.choreo); if (diff > S.money) return false; S.money -= diff; t.choreo = k; return true; }
+export const costumeCost = t => Math.round(prodScale(t) * .25);
+export function setCostumes(t, n) { n = clamp(n, 0, 8); const diff = (n - t.costumes) * costumeCost(t); if (diff > S.money) return false; S.money -= Math.max(0, diff); t.costumes = n; return true; }
+// Openers: three acts offer to open, or you go on alone.
+export function openerOptions(t) {
+  const h = hashStr(t.id || t.name);
+  return [0, 1, 2].map(i => {
+    const draw = [.04, .08, .14][i], who = ARTISTS[(h + i * 3) % ARTISTS.length];
+    return { name: who, draw, fee: Math.round(t.cap * t.price * [.004, .01, .02][i]), desc: ['A rising act with a loyal following', 'A buzzy act with a hit on the radio', 'A big name who sells tickets on their own'][i] };
+  });
+}
+// Rehearsal days: the band first, then choreography, then tech run-throughs for the stage.
+export const techDays = t => t.kind === 'opener' ? 0 : Math.ceil((t.stage + t.extras.length) / 2);
+export function rehNeed(t) { return t.rehearse + (t.kind === 'opener' ? 0 : CHOREO[t.choreo].days + techDays(t)); }
+export function rehParts(t) {
+  const d = t.rehDone, cd = t.kind === 'opener' ? 0 : CHOREO[t.choreo].days;
+  return { band: [Math.min(d, t.rehearse), t.rehearse], choreo: [clamp(d - t.rehearse, 0, cd), cd], tech: [clamp(d - t.rehearse - cd, 0, techDays(t)), techDays(t)] };
+}
+function rehCaption(t) {
+  const p = rehParts(t);
+  const what = p.band[0] < p.band[1] || (!p.choreo[1] && !p.tech[1]) ? 'Band rehearsal' : p.choreo[0] < p.choreo[1] ? 'Choreography' : p.tech[0] < p.tech[1] ? 'Tech run-through' : 'Full dress rehearsal';
+  return `${what} for ${t.name} · ${t.rehDone}/${rehNeed(t)} days`;
+}
+// Put rehearsal days on the plan: the free days just before opening night.
+export function scheduleRehearsals(t) {
+  let need = rehNeed(t) - t.rehDone - planRehearsals(t).length, d = D.add(t.open, -1), n = 0;
+  const first = S.date > D.add(t.open, -120) ? S.date : D.add(t.open, -120);
+  while (need > 0 && d >= first) {
+    if (!fixedFor(d) && S.plan[d] !== 'rehearse' && D.dow(d) !== 0) { S.plan[d] = 'rehearse'; need--; n++; }
+    d = D.add(d, -1);
+  }
+  return n;
+}
+export const planRehearsals = t => Object.keys(S.plan).filter(d => S.plan[d] === 'rehearse' && d >= S.date && d < t.open && d >= D.add(t.open, -120)).sort();
+// Setlist flow: a strong opener, your biggest song last, enough from the new album, a full-length show.
+export function setFlow(t) {
+  const songs = t.setlist.map(i => S.songs.find(s => s.id === i)).filter(Boolean), notes = [];
+  if (!songs.length) return { score: 0, notes: ['Pick songs for the show.'] };
+  const qs = songs.map(s => s.q).sort((a, b) => b - a); let sc = 0;
+  if (songs[0].q >= qs[Math.min(qs.length - 1, Math.floor(qs.length * .3))]) sc += .25; else notes.push('Open with one of your stronger songs.');
+  if (songs.length > 1 && songs[songs.length - 1].q >= qs[1]) sc += .3; else notes.push('Close with your biggest song.');
+  const last = S.projects.filter(p => p.status === 'released' && p.type !== 'single').sort((a, b) => a.relDate < b.relDate ? -1 : 1).pop();
+  if (!last || songs.filter(s => s.pid === last.id).length >= Math.min(4, songs.length * .3)) sc += .25; else notes.push(`Play more from ${last.title}.`);
+  const lo = t.kind === 'opener' ? 5 : 14, hi = t.kind === 'opener' ? 9 : 26;
+  if (songs.length >= lo && songs.length <= hi) sc += .2; else notes.push(songs.length < lo ? `A full show needs about ${lo} songs.` : 'The show runs long. Cut a few songs.');
+  return { score: sc, notes };
+}
+export function moveSong(t, sid, dir) { const i = t.setlist.indexOf(sid), j = i + dir; if (i < 0 || j < 0 || j >= t.setlist.length) return; [t.setlist[i], t.setlist[j]] = [t.setlist[j], t.setlist[i]]; }
+// Best songs, in a good running order: second best opens, the best closes.
+export function arrangeSet(t, n) {
+  const ids = new Set(t.setlist), pool = S.songs.filter(s => s.released).sort((a, b) => b.q - a.q);
+  const last = S.projects.filter(p => p.status === 'released' && p.type !== 'single').sort((a, b) => a.relDate < b.relDate ? -1 : 1).pop();
+  if (last) for (const s of pool.filter(s => s.pid === last.id).slice(0, 4)) if (ids.size < n) ids.add(s.id);
+  for (const s of pool) if (ids.size < n) ids.add(s.id);
+  const songs = [...ids].map(i => S.songs.find(s => s.id === i)).filter(Boolean).sort((a, b) => b.q - a.q);
+  if (songs.length < 3) { t.setlist = songs.map(s => s.id); return; }
+  const best = songs.shift(), second = songs.shift(), mid = songs.sort(() => R() - .5);
+  t.setlist = [second, ...mid, best].map(s => s.id);
+}
+export function tourReady(t) {
+  const needSet = t.kind === 'opener' ? 5 : 12, op = t.kind === 'opener';
+  const items = {
+    rehearsal: Math.min(1, t.rehDone / rehNeed(t)),
+    band: op ? 1 : Math.min(1, t.band / 6),
+    stage: op ? 1 : (t.stage > 0 ? 1 : 0),
+    setlist: Math.min(1, t.setlist.length / needSet),
+    venues: op ? 1 : venuesBooked(t),
+    opener: op ? 1 : t.opener !== undefined && t.opener !== null ? 1 : 0,
+  };
+  const overall = op ? items.rehearsal * .7 + items.setlist * .3 : items.rehearsal * .4 + items.band * .15 + items.stage * .1 + items.setlist * .2 + items.venues * .1 + items.opener * .05;
+  return { items, overall, needSet };
+}
+// The extra show quality from production choices.
+export function prodQ(t) {
+  if (t.kind === 'opener') return 0;
+  const p = rehParts(t), ch = CHOREO[t.choreo];
+  const choreoOk = ch.days ? p.choreo[0] / ch.days : 1, crew = ch.dancers ? Math.min(1, t.dancers / ch.dancers) : 1;
+  const ex = t.extras.reduce((a, x) => a + (STAGE_EXTRAS.find(e => e.id === x) || { q: 0 }).q, 0) * (techDays(t) ? .5 + .5 * p.tech[0] / techDays(t) : 1);
+  const theme = t.theme ? 2 + (t.theme === 'Era by era' && t.costumes >= 3 ? 3 : 0) : 0;
+  return ex + theme + ch.q * choreoOk * crew - (ch.q && choreoOk < .5 ? 4 : 0) + Math.min(t.costumes, 6) * 1.5 + setFlow(t).score * 8;
+}
+export function stageCostAll(t) { return stageCost(t, t.stage) + t.extras.reduce((a, x) => a + extraCost(t, STAGE_EXTRAS.find(e => e.id === x)), 0) + choreoCost(t, t.choreo) + t.costumes * costumeCost(t); }
 export function autoTour(t, full) {
   if (!t.band) t.band = t.club ? 3 : full ? 7 : 4; if (t.kind !== 'opener' && !t.stage) t.stage = t.club ? 1 : full ? 2 : 1; if (full && !t.dancers && t.venue === 'stadium') t.dancers = 8;
   const need = t.kind === 'opener' ? 5 : 16;
-  if (t.setlist.length < need) { const pool = S.songs.filter(s => s.released && !t.setlist.includes(s.id)).sort((a, b) => b.q - a.q); while (t.setlist.length < need && pool.length) t.setlist.push(pool.shift().id); }
+  if (t.setlist.length < need) arrangeSet(t, need);
+  if (t.kind !== 'opener') {
+    bookAllVenues(t);
+    if (t.opener === undefined || t.opener === null) t.opener = full ? 0 : -1;
+    if (full && !t.theme) t.theme = STAGE_THEMES[hashStr(t.id) % STAGE_THEMES.length];
+    if (full && !t.costumes) t.costumes = 2;
+  }
 }
 export function nextTour() { return S.tours.filter(t => t.status !== 'done' && t.status !== 'cancelled').sort((a, b) => a.open < b.open ? -1 : 1)[0]; }
 
@@ -378,8 +520,14 @@ export function deadlines() {
   for (const t of S.tours) {
     if (t.status === 'done' || t.status === 'cancelled') continue;
     const r = tourReady(t);
-    out.push({ id: 'tr_' + t.id, date: D.add(t.open, -1), label: `${t.name}: rehearsal`, kind: 'rehearse', done: t.rehDone >= t.rehearse, prog: `${t.rehDone}/${t.rehearse} days`, pct: t.rehDone / t.rehearse, ref: t });
-    if (t.kind !== 'opener') out.push({ id: 'tp_' + t.id, date: D.add(t.open, -14), label: `${t.name}: production plan`, kind: 'tourplan', done: r.items.band >= 1 && r.items.stage >= 1 && r.items.setlist >= 1, prog: `${Math.round((r.items.band + r.items.stage + r.items.setlist) / 3 * 100)}%`, pct: (r.items.band + r.items.stage + r.items.setlist) / 3, ref: t });
+    const rn = rehNeed(t);
+    out.push({ id: 'tr_' + t.id, date: D.add(t.open, -1), label: `${t.name}: rehearsal`, kind: 'rehearse', done: t.rehDone >= rn, prog: `${t.rehDone}/${rn} days`, pct: t.rehDone / rn, ref: t });
+    if (t.kind !== 'opener') {
+      const vb = venuesBooked(t), nc = tourCities(t).length;
+      out.push({ id: 'tv_' + t.id, date: t.bookBy, label: `${t.name}: book venues`, kind: 'venues', done: vb >= 1, prog: `${Math.round(vb * nc)}/${nc} cities`, pct: vb, ref: t });
+      const pp = (r.items.band + r.items.stage + r.items.setlist + r.items.opener) / 4;
+      out.push({ id: 'tp_' + t.id, date: D.add(t.open, -14), label: `${t.name}: production plan`, kind: 'tourplan', done: pp >= 1, prog: `${Math.round(pp * 100)}%`, pct: pp, ref: t });
+    }
   }
   for (const d of out) { const st = S.dl && S.dl[d.id]; d.state = st || (d.done ? 'ready' : 'open'); d.days = D.diff(S.date, d.date); }
   return out.sort((a, b) => a.date < b.date ? -1 : 1);
@@ -433,7 +581,7 @@ function suggest(d, i) {
   if (S.energy < 35 && i % 3 === 2) return 'rest';
   if (i === 6) return 'rest';
   const t = nextTour();
-  if (t && D.diff(d, t.open) > 0 && t.rehDone < t.rehearse) { const left = t.rehearse - t.rehDone, days = D.diff(d, t.open); if (days <= left * 2.2 + 7 && (i % 2 === 0 || days <= left * 1.3 + 3)) return 'rehearse'; }
+  if (t && D.diff(d, t.open) > 0 && t.rehDone < rehNeed(t)) { const left = rehNeed(t) - t.rehDone, days = D.diff(d, t.open); if (days <= left * 2.2 + 7 && (i % 2 === 0 || days <= left * 1.3 + 3)) return 'rehearse'; }
   const dl = deadlines().filter(x => !x.done && x.days >= -30);
   for (const x of dl) if (x.kind === 'goal' && x.ref.act && x.days < 40 && x.ref.act !== 'video' || (x.kind === 'goal' && x.ref.act === 'video' && i === 3)) return x.ref.act;
   if (dl.find(x => x.kind === 'goal' && x.ref.followers) && i === 5 && !blackout()) return 'social';
@@ -533,7 +681,7 @@ function doAct(a, out) {
   } else if (a === 'rehearse') {
     const t = nextTour();
     S.skills.stage = Math.min(100, S.skills.stage + .5); S.counts.rehearse = (S.counts.rehearse || 0) + 1;
-    if (t && D.diff(S.date, t.open) <= 120) { t.rehDone++; out.push({ caption: `Rehearsing for ${t.name} · ${t.rehDone}/${t.rehearse} days` }); }
+    if (t && D.diff(S.date, t.open) <= 120) { t.rehDone++; out.push({ caption: rehCaption(t) }); }
     else out.push({ caption: 'Rehearsing the live set' });
   } else if (a === 'radio') {
     S.counts.radio = (S.counts.radio || 0) + 1; S.hype = clamp(S.hype + 4 + S.skills.media * .04, 0, 100);
@@ -570,23 +718,27 @@ function doFixed(info, out) {
     const t = info.tour, sh = info.show;
     if (t.status === 'planning') {
       t.status = 'active'; out.push({ toast: `${t.name} opens tonight in ${sh.city}!`, good: true });
+      if (t.kind !== 'opener' && tourCities(t).some(c => !t.venues[c])) { for (const c of tourCities(t)) if (!t.venues[c]) { bookVenue(t, c, baseTier(t)); t.venues[c].rush = true; } out.push({ toast: 'Some venues were never booked. Your manager grabbed what was left, at a rush fee.', bad: true }); }
       if (t.kind !== 'opener' && (!t.band || !t.stage || t.setlist.length < 8)) { autoTour(t); out.push({ toast: 'Your manager filled in the missing tour plan at the last minute.', bad: true }); }
+      if (t.kind !== 'opener' && (t.opener === undefined || t.opener === null)) t.opener = -1;
       if (t.kind === 'opener' && !t.setlist.length) autoTour(t);
     }
     const r = tourReady(t);
     const setQ = t.setlist.length ? t.setlist.reduce((a, sid) => a + songQ(S.songs.find(s => s.id === sid) || { q: 50, qw: 50 }), 0) / t.setlist.length : 40;
     const stageQ = t.kind === 'opener' ? 10 : STAGES[t.stage].q;
-    const rating = Math.round(clamp(r.overall * 45 + S.skills.stage * .25 + setQ * .2 + stageQ * .5 + (S.energy - 50) * .1 + (R() - .5) * 10, 15, 100));
-    const fill = t.kind === 'opener' ? .85 : clamp(fans() / (t.cap * 40), .25, 1);
-    const att = Math.round(t.cap * fill);
+    const rating = Math.round(clamp(r.overall * 45 + S.skills.stage * .25 + setQ * .2 + stageQ * .5 + prodQ(t) * .35 + (S.energy - 50) * .1 + (R() - .5) * 10, 15, 100));
+    const ven = t.venues[sh.city], cap = ven ? ven.cap : t.cap, op = t.opener >= 0 && openerOptions(t)[t.opener];
+    const fill = t.kind === 'opener' ? .85 : clamp(cityDemand(t, sh.city) / cap, .25, 1);
+    const att = Math.round(cap * fill);
     let money;
     if (t.kind === 'opener') money = 2500 + fans() * .002;
-    else money = att * t.price * .4 - crewCost(t);
+    else money = att * t.price * .46 - cap * t.price * .06 * (ven && ven.rush ? 1.25 : 1) - crewCost(t, cap) - (op ? op.fee : 0);
+    sh.venue = ven ? ven.name : '';
     S.money += money; t.revenue += money; t.ratingSum += rating; sh.done = true; sh.rating = rating; sh.att = att;
     S.energy = clamp(S.energy - 22, 0, 100); S.skills.stage = Math.min(100, S.skills.stage + .25); S.totals.shows++;
     const f = addFans(att * (t.kind === 'opener' ? .015 : .03) * (rating / 70));
     S.hype = clamp(S.hype + .8, 0, 100);
-    out.push({ show: { tour: t, city: sh.city, rating, att, money, fans: f } });
+    out.push({ show: { tour: t, city: sh.city, venue: sh.venue, rating, att, cap, money, fans: f } });
     if (t.shows.every(x => x.done) && t.farewell) out.push({ farewellDone: true });
     if (t.shows.every(x => x.done)) { t.status = 'done'; const avg = Math.round(t.ratingSum / t.shows.length); const pts = sc(Math.round(avg * 1.6), 'shows'); out.push({ toast: `${t.name} is over. ${t.shows.length} shows, ${avg}% average rating. +${pts}`, good: true }); news(`${S.name} wraps ${t.name} after ${t.shows.length} shows`); }
   } else if (info.act === 'side') {
@@ -663,8 +815,54 @@ export function doRelease(p, how) { // how: 'full' | 'cut' | 'delay'
   S.hype = clamp(S.hype + 25, 0, 100);
   const tier = rating >= 85 ? 'great' : rating >= 72 ? 'good' : rating >= 58 ? 'meh' : 'bad';
   news(`${p.title} debuts with ${fmtN(units)} first-week units. Critics: "${pick(CRITIC_LINES[tier])}"`);
-  return { units, real: p.real, perf, rating, avgQ: Math.round(avgQ), ptsFW, ptsQ, money, fans: f, cut: p.cut, review: pick(CRITIC_LINES[tier]) };
+  const era = startEra(p);
+  return { units, real: p.real, perf, rating, avgQ: Math.round(avgQ), ptsFW, ptsQ, money, fans: f, cut: p.cut, era, review: pick(CRITIC_LINES[tier]) };
 }
+
+// ---------- era outfits ----------
+// Every album starts a new era with its own look, styled for the decade it comes out in.
+const ERA_COLORS = [['#e84a5f', '#1a1a1a', '#e84a5f'], ['#f2c14a', '#ffffff', '#f2c14a'], ['#7a5aff', '#c8a8f0', '#1a1a1a'], ['#4ab6ff', '#1a2a4a', '#ffffff'],
+  ['#5ee6a0', '#1a3a2a', '#f0f0f0'], ['#ff8a3a', '#3a2010', '#ff8a3a'], ['#ff7aa2', '#ffffff', '#ff7aa2'], ['#1a1a1a', '#1a1a1a', '#c8102e'],
+  ['#ffffff', '#f4efe2', '#e8c46a'], ['#c8a050', '#2a2a2a', '#c8a050'], ['#8a1a2a', '#1a1a1a', '#1a1a1a'], ['#a8c8f0', '#f0f0f0', '#ffffff']];
+const DECADE_STYLE = {
+  1960: { f: [['dress', 'gown', 'blouse'], ['skirt', 'slacks'], ['heels', 'boots'], ['none']], m: [['suit', 'blouse'], ['slacks'], ['boots'], ['none', 'fedora']], fin: ['satin', 'matte'] },
+  1970: { f: [['gown', 'blouse', 'jacket', 'bodysuit'], ['slacks', 'jeans'], ['boots', 'heels'], ['none', 'fedora']], m: [['suit', 'jacket', 'blouse'], ['slacks', 'jeans'], ['boots'], ['none', 'fedora']], fin: ['satin', 'sequin', 'matte'] },
+  1980: { f: [['jacket', 'bodysuit', 'crop', 'dress'], ['skirt', 'slacks'], ['boots', 'heels', 'sneakers'], ['none', 'fedora']], m: [['jacket', 'suit', 'tee'], ['slacks', 'jeans'], ['boots', 'sneakers'], ['none', 'fedora']], fin: ['leather', 'sequin', 'gloss'] },
+  1990: { f: [['crop', 'tank', 'jacket', 'dress'], ['baggy', 'jeans', 'skirt'], ['sneakers', 'boots'], ['none', 'cap', 'beanie']], m: [['hoodie', 'jacket', 'tee', 'tank'], ['baggy', 'jeans'], ['sneakers', 'boots'], ['none', 'cap', 'beanie']], fin: ['matte', 'satin', 'gloss'] },
+  2000: { f: [['tank', 'crop', 'tee', 'jacket', 'dress'], ['jeans', 'skirt', 'shorts'], ['heels', 'boots', 'sneakers'], ['none', 'cap', 'fedora']], m: [['tee', 'hoodie', 'jacket'], ['jeans', 'baggy'], ['sneakers'], ['none', 'cap', 'fedora', 'beanie']], fin: ['gloss', 'satin', 'matte'] },
+  2010: { f: [['crop', 'bodysuit', 'dress', 'jacket', 'blouse'], ['skirt', 'shorts', 'jeans'], ['heels', 'boots'], ['none']], m: [['jacket', 'tee', 'suit', 'hoodie'], ['jeans', 'slacks'], ['sneakers', 'boots'], ['none', 'cap']], fin: ['gloss', 'leather', 'sequin', 'matte'] },
+  2020: { f: [['bodysuit', 'crop', 'jacket', 'suit', 'gown'], ['baggy', 'slacks', 'skirt'], ['boots', 'heels', 'sneakers'], ['none']], m: [['jacket', 'suit', 'hoodie', 'tank', 'blouse'], ['baggy', 'slacks', 'shorts'], ['sneakers', 'boots'], ['none', 'cap']], fin: ['leather', 'satin', 'matte', 'gloss'] },
+};
+const COUNTRY = { boots: 'cowboy', hat: 'cowboy' };
+// A new look for a project, built on the artist's face, hair and build.
+export function eraLook(p, base = S.look) {
+  const y = D.year(p.relDate || p.release || S.date), dec = clamp(Math.floor(y / 10) * 10, 1960, 2020);
+  const h = hashStr(p.id + p.title), at = k => (h >>> (k * 3)) % 997;
+  const st = DECADE_STYLE[dec], sx = base.body === 'm' ? st.m : st.f, col = ERA_COLORS[at(1) % ERA_COLORS.length];
+  const top = sx[0][at(2) % sx[0].length], L = Object.assign({}, base, { top, topCol: col[0], topFin: st.fin[at(3) % st.fin.length], bottom: sx[1][at(4) % sx[1].length], botCol: col[1], botFin: 'gloss', shoes: sx[2][at(5) % sx[2].length], shoeCol: col[2], hat: sx[3][at(6) % sx[3].length], hatCol: col[1] });
+  if (['dress', 'gown', 'bodysuit'].includes(top)) L.bottom = 'none';
+  if (L.bottom === 'jeans') L.botFin = 'denim';
+  if (S.genre === 'country' && at(7) % 2) { if (L.shoes === 'boots') L.shoes = COUNTRY.boots; if (at(8) % 2) L.hat = COUNTRY.hat; }
+  if (at(9) % 3 === 0) L.hairCol = pickHairCol(base.hairCol, at(10));
+  return L;
+}
+function pickHairCol(c, k) { const l = ['#1a1410', '#3a2618', '#7a3b1b', '#a06a3a', '#e8c46a', '#f0e0b0', '#e84a5f', '#7a5aff']; return k % 4 === 0 ? l[k % l.length] : c; }
+// On release: a Legend's first album of a chapter wears the chapter's real look; later ones get a fresh variant.
+function startEra(p) {
+  if (p.type === 'single') return null;
+  S.wardrobe = S.wardrobe || [];
+  let look;
+  if (S.mode === 'legend') {
+    const first = S.projects.filter(x => x.type !== 'single' && x.status === 'released').length <= 1;
+    const chLook = Object.assign({}, S.look, LEG.looks[S.ch]);
+    look = first ? chLook : eraLook(p, chLook);
+  } else look = eraLook(p);
+  const era = { name: `${p.title} era`, look, date: S.date };
+  S.wardrobe.push(era); if (S.wardrobe.length > 24) S.wardrobe.shift();
+  if (S.settings.eraLooks !== false) S.look = Object.assign({}, look);
+  return era;
+}
+export function wardrobe() { return S.wardrobe || []; }
 
 // ---------- sales, streams and views ----------
 // Each week a song's plays split into copies sold, streams on each service and video views, by era.
@@ -1072,6 +1270,7 @@ function migrate(all) {
 function slimForSave(s) { // keep saves small over long careers
   if (s.posts.length > 60) s.posts = s.posts.slice(0, 60); // lists are newest-first
   for (const k of Object.keys(s.plan)) if (k < D.add(s.date, -14)) delete s.plan[k];
+  for (const t of s.tours) if (t.status === 'done' && t.venues) { delete t.venues; for (const x of t.shows) delete x.venue; }
 }
 export function save() {
   if (S && S.retired) return;
@@ -1092,6 +1291,11 @@ export function load(mode, lid) {
   S = s; S.legend = S.legend || (S.mode === 'legend' ? 'taylor' : S.legend);
   setLegend(S.mode === 'legend' ? S.legend : (S.legend || 'taylor'));
   if (all.unlocked) S.unlocked = Object.assign(S.unlocked || {}, all.unlocked);
+  for (const t of S.tours || []) { // tours saved before tour planning had steps
+    t.venues = t.venues || {}; t.extras = t.extras || []; t.choreo = t.choreo || 0; t.costumes = t.costumes || 0;
+    if (!t.bookBy) t.bookBy = t.status === 'planning' && D.add(t.open, -28) < S.date ? D.add(S.date, Math.min(7, Math.max(0, D.diff(S.date, t.open) - 3))) : D.add(t.open, -28);
+    if (t.status === 'active') { if (t.opener === undefined) t.opener = -1; for (const c of tourCities(t)) if (!t.venues[c]) bookVenue(t, c, baseTier(t)); }
+  }
   return S;
 }
 export function unlockedInfo() { const all = loadAll(); return all.unlocked || (S && S.unlocked) || { rise: false, lg: { taylor: 1 } }; }

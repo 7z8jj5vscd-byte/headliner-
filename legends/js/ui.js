@@ -70,7 +70,7 @@ export function render() {
     const cls = late || (b && b > d.days) ? 'red' : d.days < 14 && !d.done ? 'amber' : '';
     dl.className = 'chip ' + cls;
     dl.innerHTML = `<div><div class="t">${late ? 'Late' : 'Next deadline'} · ${G.D.fmt(d.date)} · ${late ? -d.days + ' days late' : d.days + ' days'}</div><b>${esc(d.label)}</b> <span class="muted">· ${esc(d.prog)}${d.done ? ' ✓' : ''}${b && !d.done ? ` · ~${b} work days needed` : ''}</span></div>`;
-    dl.onclick = () => openPanel(d.kind === 'masters' || d.kind === 'single' ? 'studio' : d.kind === 'rehearse' || d.kind === 'tourplan' ? 'live' : 'career');
+    dl.onclick = () => openPanel(d.kind === 'masters' || d.kind === 'single' ? 'studio' : d.kind === 'rehearse' || d.kind === 'tourplan' || d.kind === 'venues' ? 'live' : 'career');
   } else { dl.className = 'chip'; dl.innerHTML = '<b>No deadlines right now</b>'; dl.onclick = null; }
   // ticker
   const tk = S.news.slice(0, 6).map(n => `<em>${G.D.fmt(n.d)}</em>${esc(n.t)}`).join('');
@@ -124,7 +124,7 @@ export function openPanel(name, st = {}) {
 }
 export function closePanel() { panel = null; $('menu').style.display = ''; $('menu').style.position = ''; $('side').classList.remove('open'); renderMenu(); }
 function tabs(list, key) {
-  if (!panelState[key]) panelState[key] = list[0][0];
+  if (!list.some(([k]) => k === panelState[key])) panelState[key] = list[0][0];
   $('pTabs').innerHTML = list.map(([k, n]) => `<button class="tab${panelState[key] === k ? ' on' : ''}" data-k="${k}">${n}</button>`).join('');
   $('pTabs').querySelectorAll('.tab').forEach(b => b.onclick = () => { panelState[key] = b.dataset.k; renderPanel(); });
   return panelState[key];
@@ -273,47 +273,112 @@ function songRow(s) {
     ${s.w < 100 && p && p.status === 'open' ? `<button class="btn small ${next ? '' : 'ghost'} pick" data-s="${s.id}">${next ? '★ Next' : 'Write next'}</button>` : ''}</div>`;
 }
 
-// Live
+// Live: plan each tour step by step
 function pLive(body) {
   const S = G.state();
   $('pTitle').textContent = 'Live';
-  const tours = S.tours.filter(t => t.status !== 'done' && t.status !== 'cancelled');
+  const tours = S.tours.filter(t => t.status !== 'done' && t.status !== 'cancelled').sort((a, b) => a.open < b.open ? -1 : 1);
+  if (!tours.find(t => t.id === panelState.lt)) panelState.lt = tours[0] && tours[0].id;
+  const t = tours.find(x => x.id === panelState.lt), head = t && t.kind !== 'opener';
+  const tab = tabs(t ? [['plan', 'Overview'], ...(head ? [['venues', 'Venues'], ['stage', 'Stage'], ['show', 'Choreo & crew']] : []), ['setlist', 'Setlist'], ['reh', 'Rehearsals'], ...(head ? [['open', 'Opener']] : [])] : [['plan', 'Overview']], 'lv');
   let h = '';
-  if (!tours.length) h += `<div class="card muted">No tour on the calendar.${S.mode === 'legend' ? ' Tours appear when your chapter reaches them.' : ''}</div>`;
-  for (const t of tours) {
-    const r = G.tourReady(t), days = G.D.diff(S.date, t.open), rel = S.songs.filter(s => s.released);
+  if (tours.length > 1) h += `<div class="opts" style="margin-bottom:8px">${tours.map(x => `<button class="opt ltour${x === t ? ' on' : ''}" data-t="${x.id}">${esc(x.name)}<small>${G.D.fmt(x.open)}</small></button>`).join('')}</div>`;
+  const money = v => G.fmtM(v);
+  if (!t) h += `<div class="card muted">No tour on the calendar.${S.mode === 'legend' ? ' Tours appear when your chapter reaches them.' : ''}</div>`;
+  else {
+    const r = G.tourReady(t), days = G.D.diff(S.date, t.open), cities = G.tourCities(t);
     h += `<div class="card"><div class="row sb"><h3>${esc(t.name)}</h3><span class="pill ${t.status === 'active' ? 'good' : 'ice'}">${t.status === 'active' ? 'ON TOUR' : days + ' days'}</span></div>
-      <div class="muted small">Opening night <b>${G.D.fmt(t.open, { month: 'short', day: 'numeric', year: 'numeric' })}</b> in ${esc(t.shows[0].city)} · ${t.shows.length} shows · ${t.kind === 'opener' ? 'opening slot' : t.venue + 's'}</div>
-      <div class="row sb" style="margin-top:6px"><span>Ready</span><b>${Math.round(r.overall * 100)}%</b></div><div class="prog"><i style="width:${r.overall * 100}%;background:${r.overall > .8 ? 'var(--good)' : r.overall > .5 ? 'var(--warn)' : 'var(--bad)'}"></i></div>
-      <div class="kv"><span>Rehearsal</span><b>${t.rehDone}/${t.rehearse} days</b></div>`;
-    if (t.kind !== 'opener') {
-      h += `<div class="kv"><span>Band</span><span><button class="btn ghost small st" data-t="${t.id}" data-k="band" data-d="-1">−</button> <b>${t.band}</b> <button class="btn ghost small st" data-t="${t.id}" data-k="band" data-d="1">+</button></span></div>
-        <div class="kv"><span>Dancers</span><span><button class="btn ghost small st" data-t="${t.id}" data-k="dancers" data-d="-1">−</button> <b>${t.dancers}</b> <button class="btn ghost small st" data-t="${t.id}" data-k="dancers" data-d="1">+</button></span></div>
-        <div class="lbl muted small" style="margin-top:6px">Stage production</div><div class="opts">${G.STAGES.map((s, k) => `<button class="opt stg${t.stage === k ? ' on' : ''}" data-t="${t.id}" data-k="${k}">${s.name}<small>${G.fmtM(G.stageCost(t, k))} · +${s.q}</small></button>`).join('')}</div>
-        <div class="kv" style="margin-top:6px"><span>Ticket price</span><span><button class="btn ghost small st" data-t="${t.id}" data-k="price" data-d="-10">−</button> <b>$${t.price}</b> <button class="btn ghost small st" data-t="${t.id}" data-k="price" data-d="10">+</button></span></div>`;
+      <div class="muted small">Opening night <b>${G.D.fmt(t.open, { month: 'short', day: 'numeric', year: 'numeric' })}</b> in ${esc(t.shows[0].city)} · ${t.shows.length} shows in ${cities.length} cities · ${t.kind === 'opener' ? 'opening slot' : t.venue + 's'}</div>
+      <div class="row sb" style="margin-top:6px"><span>Ready</span><b>${Math.round(r.overall * 100)}%</b></div><div class="prog"><i style="width:${r.overall * 100}%;background:${r.overall > .8 ? 'var(--good)' : r.overall > .5 ? 'var(--warn)' : 'var(--bad)'}"></i></div></div>`;
+    if (tab === 'plan') {
+      const step = (k, lbl, ok, note) => `<button class="tstep${ok ? ' ok' : ''}" data-k="${k}"><b>${ok ? '✓' : '○'}</b><span>${lbl}<small>${note}</small></span><i>›</i></button>`;
+      const p = G.rehParts(t), fl = G.setFlow(t), nb = cities.filter(c => t.venues[c]).length;
+      h += `<div class="card"><h3>Tour checklist</h3>
+        ${head ? step('venues', 'Book venues', nb === cities.length, `${nb}/${cities.length} cities · due ${G.D.fmt(t.bookBy)}`) : ''}
+        ${head ? step('stage', 'Stage design', t.stage > 0, `${G.STAGES[t.stage].name}${t.theme ? ' · ' + t.theme : ''}${t.extras.length ? ' · ' + t.extras.length + ' extras' : ''}`) : ''}
+        ${head ? step('show', 'Choreography, band & costumes', t.band >= 6, `${G.CHOREO[t.choreo].name} · band of ${t.band} · ${t.dancers} dancers · ${t.costumes} costume changes`) : ''}
+        ${step('setlist', 'Setlist', t.setlist.length >= r.needSet, `${t.setlist.length} songs · flow ${Math.round(fl.score * 100)}%`)}
+        ${step('reh', 'Rehearsal schedule', t.rehDone + G.planRehearsals(t).length >= G.rehNeed(t), `${t.rehDone}/${G.rehNeed(t)} done · ${G.planRehearsals(t).length} on the calendar`)}
+        ${head ? step('open', 'Opening act', t.opener !== undefined && t.opener !== null, t.opener >= 0 ? G.openerOptions(t)[t.opener].name : t.opener === -1 ? 'No opener' : 'Not chosen') : ''}</div>`;
+      if (head) h += `<div class="card"><h3>Money</h3><div class="kv"><span>Production spent</span><b>${money(G.stageCostAll(t))}</b></div><div class="kv"><span>Ticket price</span><span><button class="btn ghost small st" data-k="price" data-d="-10">−</button> <b>$${t.price}</b> <button class="btn ghost small st" data-k="price" data-d="10">+</button></span></div>
+        ${t.revenue ? `<div class="kv"><span>Earned so far</span><b>${money(t.revenue)}</b></div>` : ''}</div>`;
+      h += `<details class="card"><summary class="muted small">All ${t.shows.length} dates</summary>${t.shows.slice(0, 140).map(x => `<div class="kv small"><span>${G.D.fmt(x.date)} · ${esc(x.city)}${x.venue ? ' · ' + esc(x.venue) : ''}</span><b>${x.done ? x.rating + '%' : ''}</b></div>`).join('')}</details>`;
+    } else if (tab === 'venues') {
+      h += `<div class="card"><div class="muted small">Pick a room in each city. Bigger rooms earn more when full, but empty seats still cost rent. Book by <b>${G.D.fmt(t.bookBy, { month: 'short', day: 'numeric' })}</b>, or your manager books what's left at a rush fee.</div>
+        <button class="btn small" id="vAll" style="margin-top:8px">Book the usual size everywhere</button></div>`;
+      for (const c of cities) {
+        const v = t.venues[c], n = t.shows.filter(x => x.city === c).length;
+        h += `<div class="card vcity"><div class="row sb"><b>${esc(c)}</b><span class="muted small">${n} show${n > 1 ? 's' : ''} · ~${G.fmtN(G.cityDemand(t, c))} tickets a night</span></div><div class="small" style="margin:2px 0 4px;color:${v ? 'var(--good)' : 'var(--warn)'}">${v ? '✓ ' + esc(v.name) : 'Not booked'}</div><div class="opts">${G.venueOptions(t, c).map(o => `<button class="opt ven${v && v.tier === o.tier ? ' on' : ''}" data-c="${esc(c)}" data-v="${o.tier}">${o.kind} ${G.fmtN(o.cap)}<small>${Math.round(o.fill * 100)}% full</small><small>${money(o.rent)}/night</small></button>`).join('')}</div></div>`;
+      }
+    } else if (tab === 'stage') {
+      h += `<div class="card"><h3>Production</h3><div class="opts">${G.STAGES.map((s, k) => `<button class="opt stg${t.stage === k ? ' on' : ''}" data-k="${k}">${s.name}<small>${money(G.stageCost(t, k))} · +${s.q}</small></button>`).join('')}</div></div>
+        <div class="card"><h3>Theme</h3><div class="opts">${G.STAGE_THEMES.map(x => `<button class="opt thm${t.theme === x ? ' on' : ''}" data-v="${x}">${x}</button>`).join('')}</div><div class="muted small" style="margin-top:6px">"Era by era" pays off with 3 or more costume changes.</div></div>
+        <div class="card"><h3>Extras</h3><div class="muted small">Each piece adds tech rehearsal time.</div><div class="opts" style="margin-top:6px">${G.STAGE_EXTRAS.map(x => `<button class="opt ext${t.extras.includes(x.id) ? ' on' : ''}" data-v="${x.id}">${x.name}<small>${money(G.extraCost(t, x))} · +${x.q}${x.need > t.stage ? ' · needs a bigger stage' : ''}</small></button>`).join('')}</div></div>`;
+    } else if (tab === 'show') {
+      const ch = G.CHOREO[t.choreo];
+      h += `<div class="card"><h3>Choreography</h3><div class="opts">${G.CHOREO.map((c, k) => `<button class="opt chr${t.choreo === k ? ' on' : ''}" data-k="${k}">${c.name}<small>${money(G.choreoCost(t, k))} · ${c.days} rehearsal days${c.dancers ? ' · ' + c.dancers + '+ dancers' : ''}</small></button>`).join('')}</div>
+        ${ch.dancers > t.dancers ? `<div class="small" style="color:var(--warn);margin-top:6px">${ch.name} needs ${ch.dancers} dancers. You have ${t.dancers}.</div>` : ''}</div>
+        <div class="card"><h3>Crew</h3>
+        <div class="kv"><span>Band</span><span><button class="btn ghost small st" data-k="band" data-d="-1">−</button> <b>${t.band}</b> <button class="btn ghost small st" data-k="band" data-d="1">+</button></span></div>
+        <div class="kv"><span>Dancers</span><span><button class="btn ghost small st" data-k="dancers" data-d="-1">−</button> <b>${t.dancers}</b> <button class="btn ghost small st" data-k="dancers" data-d="1">+</button></span></div>
+        <div class="muted small">Crew costs ${money(G.crewCost(t))} a night.</div></div>
+        <div class="card"><h3>Costumes</h3><div class="kv"><span>Costume changes</span><span><button class="btn ghost small cos" data-d="-1">−</button> <b>${t.costumes}</b> <button class="btn ghost small cos" data-d="1">+</button></span></div>
+        <div class="muted small">${money(G.costumeCost(t))} each. On show nights you change into your era looks.</div></div>`;
+    } else if (tab === 'setlist') {
+      const fl = G.setFlow(t), set = t.setlist.map(i => S.songs.find(s => s.id === i)).filter(Boolean), rel = S.songs.filter(s => s.released && !t.setlist.includes(s.id)).sort((a, b) => b.q - a.q);
+      h += `<div class="card"><div class="row sb"><h3>Running order · ${set.length}</h3><button class="btn ghost small autoset">Build for me</button></div>
+        <div class="row sb small"><span>Flow</span><b>${Math.round(fl.score * 100)}%</b></div><div class="prog"><i style="width:${fl.score * 100}%;background:var(--ice)"></i></div>
+        ${fl.notes.map(n => `<div class="small muted">• ${esc(n)}</div>`).join('')}
+        ${set.length ? set.map((s, i) => `<div class="srow"><span class="n">${i + 1}</span><span class="t">${esc(s.title)}${i === set.length - 1 && set.length > 3 ? ' <span class="pill gold">closer</span>' : i === 0 ? ' <span class="pill ice">opener</span>' : ''}</span><small>${Math.round(s.q)}</small><button class="btn ghost small mv" data-s="${s.id}" data-d="-1">↑</button><button class="btn ghost small mv" data-s="${s.id}" data-d="1">↓</button><button class="btn ghost small sl" data-s="${s.id}">✕</button></div>`).join('') : '<div class="muted small" style="margin-top:6px">No songs yet.</div>'}</div>
+        <div class="card"><h3>Add songs</h3>${rel.length ? rel.slice(0, 40).map(s => `<button class="opt sl" data-s="${s.id}" style="margin:2px">${esc(s.title)} <small>${Math.round(s.q)}</small></button>`).join('') : '<div class="muted small">Release songs to build a setlist.</div>'}</div>`;
+    } else if (tab === 'reh') {
+      const p = G.rehParts(t), sch = G.planRehearsals(t), need = G.rehNeed(t);
+      const bar = (lbl, [a, b]) => b ? `<div class="row sb small" style="margin-top:6px"><span>${lbl}</span><b>${a}/${b} days</b></div><div class="prog"><i style="width:${a / b * 100}%;background:var(--good)"></i></div>` : '';
+      h += `<div class="card"><h3>Rehearsals · ${t.rehDone}/${need} days</h3><div class="muted small">The band learns the set first, then the dancers learn the choreography, then the crew runs the stage.</div>
+        ${bar('Band', p.band)}${bar('Choreography', p.choreo)}${bar('Tech run-throughs', p.tech)}</div>
+        <div class="card"><h3>On the calendar</h3>
+        ${sch.length ? `<div class="small">${sch.slice(0, 40).map(d => G.D.fmt(d)).join(' · ')}</div>` : '<div class="muted small">No rehearsal days planned yet.</div>'}
+        ${t.rehDone + sch.length < need ? `<div class="small" style="color:var(--warn);margin-top:6px">${need - t.rehDone - sch.length} more days needed before ${G.D.fmt(t.open)}.</div>` : '<div class="small" style="color:var(--good);margin-top:6px">Enough days are booked.</div>'}
+        <div class="row" style="gap:8px;margin-top:8px"><button class="btn small" id="rSched">Book rehearsal days</button>${sch.length ? '<button class="btn ghost small" id="rClear">Clear them</button>' : ''}</div></div>`;
+    } else if (tab === 'open') {
+      const ops = G.openerOptions(t);
+      h += `<div class="card"><div class="muted small">An opener brings their own fans, so more seats sell. They are paid every night.</div>
+        <div class="opts" style="margin-top:8px;flex-direction:column">${ops.map((o, i) => `<button class="opt opn${t.opener === i ? ' on' : ''}" data-i="${i}">${esc(o.name)}<small>${o.desc} · +${Math.round(o.draw * 100)}% ticket demand · ${money(o.fee)}/night</small></button>`).join('')}
+        <button class="opt opn${t.opener === -1 ? ' on' : ''}" data-i="-1">No opener<small>Keep the fee. Play a longer set.</small></button></div></div>`;
     }
-    h += `<div class="lbl muted small" style="margin-top:8px">Setlist · ${t.setlist.length}/${r.needSet} <button class="btn ghost small autoset" data-t="${t.id}">Fill with best</button></div>
-      ${rel.length ? rel.sort((a, b) => b.q - a.q).slice(0, 30).map(s => `<button class="opt sl${t.setlist.includes(s.id) ? ' on' : ''}" data-t="${t.id}" data-s="${s.id}" style="margin:2px">${esc(s.title)} <small>${s.q}</small></button>`).join('') : '<div class="muted small">Release songs to build a setlist.</div>'}
-      <details style="margin-top:8px"><summary class="muted small">Dates</summary>${t.shows.slice(0, 80).map(x => `<div class="kv small"><span>${G.D.fmt(x.date)} · ${esc(x.city)}</span><b>${x.done ? x.rating + '%' : ''}</b></div>`).join('')}</details></div>`;
   }
-  const past = S.tours.filter(t => t.status === 'done');
-  if (past.length) h += `<div class="card"><h3>Finished tours</h3>${past.map(t => `<div class="kv"><span>${esc(t.name)}</span><b>${Math.round(t.ratingSum / t.shows.length)}% · ${G.fmtM(t.revenue)}</b></div>`).join('')}</div>`;
-  if (S.mode === 'rise') {
-    const lv = G.fans() > 5e6 ? 'stadium' : G.fans() > 4e5 ? 'arena' : G.fans() > 3e4 ? 'theater' : 'club';
-    h += `<div class="card"><h3>Book a tour</h3><div class="muted small">With ${G.fmtN(G.fans())} fans you can fill ${lv}s.</div>
-      <div class="opts" style="margin-top:8px">${[8, 16, 30, 50].map(n => `<button class="opt ntour" data-n="${n}">${n} shows</button>`).join('')}</div></div>`;
-    const gigs = (S.gigs || []).filter(g => !g.done);
-    if (gigs.length) h += `<div class="card"><h3>Booked</h3>${gigs.map(g => `<div class="kv"><span>${esc(g.label)}</span><b>${G.D.fmt(g.date)}</b></div>`).join('')}</div>`;
+  if (tab === 'plan') {
+    const past = S.tours.filter(x => x.status === 'done');
+    if (past.length) h += `<div class="card"><h3>Finished tours</h3>${past.map(x => `<div class="kv"><span>${esc(x.name)}</span><b>${Math.round(x.ratingSum / x.shows.length)}% · ${money(x.revenue)}</b></div>`).join('')}</div>`;
+    if (S.mode === 'rise') {
+      const lv = G.fans() > 5e6 ? 'stadium' : G.fans() > 4e5 ? 'arena' : G.fans() > 3e4 ? 'theater' : 'club';
+      h += `<div class="card"><h3>Book a tour</h3><div class="muted small">With ${G.fmtN(G.fans())} fans you can fill ${lv}s. After booking, plan venues, stage, setlist and rehearsals here.</div>
+        <div class="opts" style="margin-top:8px">${[8, 16, 30, 50].map(n => `<button class="opt ntour" data-n="${n}">${n} shows</button>`).join('')}</div></div>`;
+      const gigs = (S.gigs || []).filter(g => !g.done);
+      if (gigs.length) h += `<div class="card"><h3>Booked</h3>${gigs.map(g => `<div class="kv"><span>${esc(g.label)}</span><b>${G.D.fmt(g.date)}</b></div>`).join('')}</div>`;
+    }
   }
   body.innerHTML = h;
-  const T = id => S.tours.find(x => x.id === id);
-  on('.st', el => { const t = T(el.dataset.t), k = el.dataset.k, d = +el.dataset.d; t[k] = Math.max(k === 'price' ? 10 : 0, Math.min(k === 'band' ? 9 : k === 'dancers' ? 16 : 400, t[k] + d)); });
-  on('.stg', el => { const t = T(el.dataset.t), k = +el.dataset.k; const diff = G.stageCost(t, k) - G.stageCost(t, t.stage); if (diff > S.money) return toast('Not enough money for that stage.', 'bad'); S.money -= diff; t.stage = k; });
-  on('.sl', el => { const t = T(el.dataset.t), id = el.dataset.s; const i = t.setlist.indexOf(id); if (i >= 0) t.setlist.splice(i, 1); else if (t.setlist.length < 24) t.setlist.push(id); });
-  on('.autoset', el => { const t = T(el.dataset.t); t.setlist = []; G.autoTour(t); });
+  const go = k => { panelState.lv = k; renderPanel(); };
+  on('.ltour', el => { panelState.lt = el.dataset.t; });
+  on('.tstep', el => go(el.dataset.k));
+  on('.st', el => { const k = el.dataset.k, d = +el.dataset.d; t[k] = Math.max(k === 'price' ? 10 : 0, Math.min(k === 'band' ? 9 : k === 'dancers' ? 16 : 400, t[k] + d)); });
+  on('.stg', el => { const k = +el.dataset.k; const diff = G.stageCost(t, k) - G.stageCost(t, t.stage); if (diff > S.money) return toast('Not enough money for that stage.', 'bad'); S.money -= diff; t.stage = k; });
+  on('.thm', el => { t.theme = t.theme === el.dataset.v ? null : el.dataset.v; });
+  on('.ext', el => { const r = G.toggleExtra(t, el.dataset.v); if (r === 'money') toast('Not enough money for that.', 'bad'); else if (r === 'stage') toast('Pick a bigger stage production first.', 'bad'); });
+  on('.chr', el => { if (!G.setChoreo(t, +el.dataset.k)) toast('Not enough money for that choreographer.', 'bad'); });
+  on('.cos', el => { if (!G.setCostumes(t, t.costumes + +el.dataset.d)) toast('Not enough money for more costumes.', 'bad'); });
+  on('.ven', el => G.bookVenue(t, el.dataset.c, +el.dataset.v));
+  if ($('vAll')) $('vAll').onclick = () => { G.bookAllVenues(t); toast('Every city is booked.', 'good'); render(); };
+  on('.opn', el => { t.opener = +el.dataset.i; });
+  on('.mv', el => G.moveSong(t, el.dataset.s, +el.dataset.d));
+  on('.sl', el => { const id = el.dataset.s; const i = t.setlist.indexOf(id); if (i >= 0) t.setlist.splice(i, 1); else if (t.setlist.length < 26) t.setlist.push(id); });
+  on('.autoset', () => G.arrangeSet(t, t.kind === 'opener' ? 6 : Math.max(16, Math.min(22, t.setlist.length))));
+  if ($('rSched')) $('rSched').onclick = () => { const n = G.scheduleRehearsals(t); toast(n ? `${n} rehearsal days added to your calendar.` : 'No free days left before opening night.', n ? 'good' : 'bad'); render(); };
+  if ($('rClear')) $('rClear').onclick = () => { for (const d of G.planRehearsals(t)) G.setPlan(d, null); render(); };
   on('.ntour', el => {
-    const t = G.bookRiseTour(+el.dataset.n);
-    toast(`${t.name} booked. Opens ${G.D.fmt(t.open)}. Book rehearsals!`, 'good');
+    const nt = G.bookRiseTour(+el.dataset.n); panelState.lt = nt.id;
+    toast(`${nt.name} booked. Opens ${G.D.fmt(nt.open)}. Now plan it: venues, stage, setlist and rehearsals.`, 'good');
   });
 }
 
@@ -395,7 +460,12 @@ function pYou(body) {
     const row = (lbl, key, list) => `<div class="lbl muted small" style="margin-top:8px">${lbl}</div><div class="opts">${list.map(v => `<button class="opt lk${L[key] === v ? ' on' : ''}" data-k="${key}" data-v="${v}">${v}</button>`).join('')}</div>`;
     const cols = ['#ffffff', '#1a1a1a', '#e84a5f', '#ff8a3a', '#f2c14a', '#5ee6a0', '#4ab6ff', '#7a5aff', '#ff7aa2', '#c8a8f0', '#8a5a34', '#e8c46a'];
     const cRow = (lbl, key, list = cols) => `<div class="lbl muted small" style="margin-top:8px">${lbl}</div><div class="row" style="flex-wrap:wrap;gap:6px">${list.map(c => `<button class="sw lc${L[key] === c ? ' on' : ''}" data-k="${key}" data-v="${c}" style="background:${c}"></button>`).join('')}</div>`;
-    if (S.mode === 'legend') h += `<div class="card"><b>Era looks</b><div class="opts" style="margin-top:6px">${Object.keys(G.legend().looks).filter(n => +n <= S.ch).map(n => `<button class="opt era" data-n="${n}">${esc(G.CHAPTERS[n - 1].title)}</button>`).join('')}</div></div>`;
+    const wr = G.wardrobe();
+    h += `<div class="card"><div class="row sb"><b>Era wardrobe</b><button class="btn ghost small" id="eraAuto">New look each era: ${S.settings.eraLooks !== false ? 'On' : 'Off'}</button></div>
+      <div class="muted small">Every album starts a new era with an outfit styled for its decade. Tap one to wear it.</div>
+      <div class="opts" style="margin-top:6px">${S.mode === 'legend' ? Object.keys(G.legend().looks).filter(n => +n <= S.ch).map(n => `<button class="opt era" data-n="${n}">${esc(G.CHAPTERS[n - 1].title)}<small>chapter look</small></button>`).join('') : ''}
+      ${wr.map((w, i) => `<button class="opt wr" data-i="${i}">${esc(w.name)}<small>${G.D.year(w.date)}</small></button>`).join('')}
+      ${!wr.length && S.mode !== 'legend' ? '<span class="muted small">Release an album to start your first era.</span>' : ''}</div></div>`;
     h += `<div class="card">${row('Hair', 'hair', HAIR_STYLES)}${cRow('Hair color', 'hairCol', ['#1a1410', '#3a2618', '#7a3b1b', '#a06a3a', '#e8c46a', '#f0e0b0', '#c8c0b0', '#e84a5f', '#7a5aff', '#4ab6ff'])}
       ${row('Top', 'top', TOPS)}${cRow('Top color', 'topCol')}${row('Finish', 'topFin', ['gloss', 'satin', 'matte', 'sequin', 'leather'])}
       ${row('Bottom', 'bottom', BOTTOMS)}${cRow('Bottom color', 'botCol')}${row('Shoes', 'shoes', SHOES)}${cRow('Shoe color', 'shoeCol')}${row('Hat', 'hat', HATS)}
@@ -415,7 +485,9 @@ function pYou(body) {
   on('.lk', el => { L[el.dataset.k] = el.dataset.v; relook(); });
   on('.lc', el => { L[el.dataset.k] = el.dataset.v; relook(); });
   on('.lt', el => { L[el.dataset.k] = !L[el.dataset.k]; relook(); });
-  on('.era', el => { S.look = Object.assign({}, G.legend().looks[el.dataset.n]); relook(); });
+  on('.era', el => { S.look = Object.assign({}, S.look, G.legend().looks[el.dataset.n]); relook(); });
+  on('.wr', el => { S.look = Object.assign({}, G.wardrobe()[+el.dataset.i].look); relook(); });
+  if ($('eraAuto')) $('eraAuto').onclick = () => { S.settings.eraLooks = S.settings.eraLooks === false; render(); };
   on('.spd', el => { S.settings.speed = +el.dataset.v; });
   if ($('sSnd')) $('sSnd').onclick = () => { SFX.setSound(!SFX.soundOn()); render(); };
   if ($('sMini')) {

@@ -209,12 +209,21 @@ async function awardEvent(ev) {
 }
 export async function showNight(sh) {
   const t = sh.tour, first = t.shows.filter(x => x.done).length === 1;
+  const S = G.state(), pool = [...(S.mode === 'legend' ? Object.keys(G.legend().looks).filter(n => +n <= S.ch).map(n => ({ name: G.CHAPTERS[n - 1].title, look: Object.assign({}, S.look, G.legend().looks[n]) })) : []), ...G.wardrobe()];
+  const wr = pool.filter((w, i) => pool.findIndex(x => x.name.replace(/ era$/, '') === w.name.replace(/ era$/, '')) === i).slice(-Math.max(1, t.costumes)), changes = t.kind !== 'opener' && t.costumes > 0 && wr.length;
+  const fx = (t.extras || []).includes('pyro') ? ['confetti', 'lights'] : ['lights'];
   app.stage.setCrowdEnergy(sh.rating / 100); setTimeout(() => SFX.play('crowd', sh.rating / 100), 600);
   await cinematic({
-    set: t.venue === 'stadium' ? 'stadium' : t.venue === 'festival' ? 'festival' : 'arena', anim: t.kind === 'opener' ? 'guitar' : 'sing', frame: { yaw: Math.PI * .85, h: 1.5, dist: 6.5 }, yaw: -.6, zoom: .2,
-    kicker: first ? 'Opening night' : 'Tonight', title: `${t.name} · ${sh.city}`,
-    lines: [`${G.fmtN(sh.att)} people. ${sh.rating >= 90 ? 'The loudest crowd of the tour.' : sh.rating >= 75 ? 'The crowd sings every word.' : sh.rating >= 55 ? 'A decent night. A few rough spots.' : 'It doesn\'t come together tonight.'}`,
+    set: ((t.venues || {})[sh.city] || {}).tier === 3 || (!(t.venues || {})[sh.city] && t.venue === 'stadium') ? 'stadium' : t.venue === 'festival' ? 'festival' : 'arena', anim: t.kind === 'opener' ? 'guitar' : 'sing', frame: { yaw: Math.PI * .85, h: 1.5, dist: 6.5 }, yaw: -.6, zoom: .2,
+    kicker: first ? 'Opening night' : 'Tonight', title: `${t.name} · ${sh.venue || sh.city}`,
+    lines: [`${G.fmtN(sh.att)}${sh.cap ? ' of ' + G.fmtN(sh.cap) : ''} seats filled in ${sh.city}. ${sh.rating >= 90 ? 'The loudest crowd of the tour.' : sh.rating >= 75 ? 'The crowd sings every word.' : sh.rating >= 55 ? 'A decent night. A few rough spots.' : 'It doesn\'t come together tonight.'}`,
       `Show rating ${sh.rating}% · ${G.fmtM(sh.money)} · +${G.fmtN(sh.fans)} fans`],
+    fx,
+    after: changes ? async (say, st) => {
+      st.artistYaw = Math.PI * .8; // turn to face the camera for the reveal
+      for (const w of wr.slice(0, 3)) { st.setArtist(defaultLook(Object.assign({}, w.look, { topFin: 'sequin' }))); st.artist.setAnim('pose'); await say(`Costume change: the <b>${esc(w.name.replace(/ era$/, ''))}</b> era.`); }
+      app.applyLook();
+    } : null,
   });
 }
 export async function gigEvent(g) {
@@ -312,6 +321,10 @@ export async function releaseFlow(p) {
       `Critics: ${r.rating}/100. "${r.review}"`,
       `+${r.ptsFW} for the debut · +${r.ptsQ} for quality · +${G.fmtM(r.money)} · +${G.fmtN(r.fans)} fans`],
   });
+  if (r.era && G.state().settings.eraLooks !== false) {
+    app.applyLook();
+    await cinematic({ set: 'studio', anim: 'pose', kicker: 'New era', title: r.era.name, fx: ['spot'], lines: [`A new album means a new look. Your ${r.era.name} wardrobe is ready.`, 'Change it any time in You → Look.'] });
+  }
   G.save();
 }
 export async function chapterEnd(res) {

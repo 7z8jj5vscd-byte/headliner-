@@ -113,13 +113,13 @@ export class Avatar {
     this.props = {};
     this.setLook(look || defaultLook());
   }
-  dispose() {
-    this.root.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+  dispose() { // shared textures are cached and kept; geometry and materials are freed
+    this.root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => m.dispose()); });
   }
   setLook(look) {
     this.look = defaultLook(look);
+    this.dispose(); // free the old outfit before removing it
     while (this.root.children.length) this.root.remove(this.root.children[0]);
-    this.dispose();
     this.build();
     this.setAnim(this.clipB, true);
   }
