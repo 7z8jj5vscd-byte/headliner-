@@ -57,7 +57,7 @@ export function render() {
   $('date').textContent = G.D.long(S.date);
   const hf = S.mode === 'legend' ? G.histFans() : 0;
   $('stats').innerHTML = [
-    ['Fans', G.fmtN(G.fans()) + (S.mode === 'legend' ? ` <span class="small" style="color:${S.fanMult >= 1 ? 'var(--good)' : 'var(--bad)'}">${Math.round(S.fanMult * 100)}%</span>` : '')],
+    ['Fans', G.fmtN(G.fans()) + fanTrend(S)],
     ['Money', G.fmtM(S.money)],
     ['Score', Math.round(S.score)],
     ['Energy', `${Math.round(S.energy)}<div class="bar"><i style="width:${S.energy}%;background:${S.energy < 30 ? 'var(--bad)' : 'var(--ice)'}"></i></div>`],
@@ -88,7 +88,7 @@ function renderMenu() {
   const today = G.dayInfo();
   if (!panel) {
     $('menu').innerHTML = [
-      tile('week', 'This week', 'Week', `${today.fixed ? '★ ' : ''}Today: ${esc(today.label)}`, true),
+      tile('week', 'This week', 'Week', `${today.fixed ? '★ ' : ''}Today: ${esc(today.label)}${G.opportunities().length ? ' · ' + G.opportunities().length + ' new opportunit' + (G.opportunities().length > 1 ? 'ies' : 'y') : ''}`, true, G.opportunities().length),
       tile('studio', 'Write · record · mix', 'Studio', op ? `${esc(op.title)}: ${pr.w}/${pr.n} written, ${pr.m} mixed` : 'No open projects'),
       tile('live', 'Tours & shows', 'Live', t ? `${esc(t.name)} · ${G.D.fmt(t.open)}` : 'No tour booked'),
       tile('career', 'Calendar & score', 'Career', `Score ${Math.round(S.score)}${S.trophies.length ? ' · ' + S.trophies.length + ' 🏆' : ''}`),
@@ -105,6 +105,13 @@ function renderMenu() {
 }
 // Keep the "now" card just above the menu, however tall the menu ends up.
 { const side = document.getElementById('side'); if (side && window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty('--sideH', side.offsetHeight + 'px')).observe(side); }
+// The week's fan change next to the fan count: 🔥 while a viral moment lasts.
+function fanTrend(S) {
+  if (S.fanWk == null) return '';
+  const p = S.fanWk * 100, up = p >= 0, v = S.viral && S.viral.left >= 0 && S.viral.wk;
+  if (Math.abs(p) < .05 && !v) return ` <span class="small" style="color:var(--dim)">±0%</span>`;
+  return ` <span class="small" style="color:${up ? 'var(--good)' : 'var(--bad)'}">${v ? '🔥' : up ? '▲' : '▼'}${Math.abs(p) >= 10 ? Math.round(Math.abs(p)) : Math.abs(p).toFixed(1)}%</span>`;
+}
 const tile = (p, ti, tn, ts, big, badge) => `<button class="tile${big ? ' big' : ''}" data-p="${p}">${badge ? `<span class="badge">${badge}</span>` : ''}<div class="ti">${ti}</div><div class="tn">${tn}</div><div class="ts">${ts}</div></button>`;
 
 // ---------- panels ----------
@@ -134,7 +141,9 @@ const on = (sel, fn) => document.querySelectorAll(sel).forEach(el => el.onclick 
 // Week planner
 function pWeek(body) {
   const S = G.state();
-  $('pTitle').textContent = 'Week planner';
+  $('pTitle').textContent = 'This week';
+  const nOpp = G.opportunities().length;
+  if (tabs([['plan', 'Plan'], ['opp', `Opportunities${nOpp ? ' (' + nOpp + ')' : ''}`]], 'wt') === 'opp') return pOpps(body);
   const base = G.D.monday(S.date), off = panelState.off || 0, mon = G.D.add(base, off * 7);
   $('pExtra').innerHTML = `<button class="btn ghost small" id="wPrev">‹</button> <button class="btn ghost small" id="wNext">›</button>`;
   const sel = panelState.sel || S.date;
@@ -168,6 +177,27 @@ function pWeek(body) {
   $('wCopy').onclick = () => { for (let i = 0; i < 7; i++) { const d = G.D.add(mon, i), n = G.D.add(d, 7); if (!G.fixedFor(n) && G.planned(d)) G.setPlan(n, G.planned(d)); } panelState.off = off + 1; render(); };
   $('wPrev').onclick = () => { panelState.off = Math.max(0, off - 1); panelState.sel = G.D.add(base, panelState.off * 7); render(); };
   $('wNext').onclick = () => { panelState.off = off + 1; panelState.sel = G.D.add(base, panelState.off * 7); render(); };
+}
+
+// Optional things to do between deadlines. Booked ones take a day on your calendar.
+function pOpps(body) {
+  const S = G.state(), list = G.opportunities();
+  const d = G.nextDeadline();
+  let h = `<div class="muted" style="margin-bottom:8px">Side gigs, invitations and decisions that come up between deadlines. Most can go great, fine or badly. They expire, so don't wait too long.${d && d.days > 0 ? ` Next deadline in ${d.days} days.` : ''}</div>`;
+  if (!list.length) h += `<div class="card muted">Nothing right now. New opportunities arrive most weeks, more often when your next deadline is far away.</div>`;
+  for (const o of list) {
+    const day = o.book ? G.oppDate(o) : null;
+    h += `<div class="card opp"><div class="row sb"><h3>${esc(o.title)}</h3><span class="pill warn">${G.D.diff(S.date, o.exp)} DAYS LEFT</span></div>
+      <div class="muted" style="margin:4px 0 10px">${esc(o.body)}</div>
+      <div class="row" style="gap:8px;flex-wrap:wrap">${o.choices.map((c, i) => `<button class="btn small${i ? ' ghost' : ''} oppc" data-o="${o.id}" data-i="${i}" ${o.book && i === 0 && !day ? 'disabled' : ''}>${esc(c)}${o.book && i === 0 ? (day ? ` · ${G.D.fmt(day)}` : ' · no free day') : ''}</button>`).join('')}
+      ${o.book ? `<button class="btn small ghost oppx" data-o="${o.id}">Pass</button>` : ''}</div>
+      ${o.book ? `<div class="muted small" style="margin-top:6px">Takes a whole day. It replaces whatever you planned that day.</div>` : ''}</div>`;
+  }
+  const past = (S.gigs || []).filter(g => g.kind === 'side' && !g.done);
+  if (past.length) h += `<div class="lbl muted small" style="margin-top:12px">Booked</div>` + past.map(g => `<div class="card row sb"><b>${esc(g.label)}</b><span class="muted small">${G.D.fmt(g.date)}</span></div>`).join('');
+  body.innerHTML = h;
+  on('.oppc', el => { const o = list.find(x => x.id === el.dataset.o); if (!o) return; const r = G.takeOpp(o, +el.dataset.i); toast(r.msg, r.good ? 'good' : r.bad ? 'bad' : ''); });
+  on('.oppx', el => { const o = list.find(x => x.id === el.dataset.o); if (o) { o.done = true; o.result = 'Passed'; } });
 }
 
 // Studio
@@ -279,7 +309,7 @@ function pLive(body) {
 function pCareer(body) {
   const S = G.state();
   $('pTitle').textContent = 'Career';
-  const tab = tabs([['cal', 'Calendar'], ['dl', 'Deadlines'], ['score', 'Score'], ['trophy', 'Trophies'], ...(S.mode === 'rise' ? [['legacy', 'Legacy']] : []), ['news', 'News']], 'ct');
+  const tab = tabs([['cal', 'Calendar'], ['fans', 'Fans'], ['dl', 'Deadlines'], ['score', 'Score'], ['trophy', 'Trophies'], ...(S.mode === 'rise' ? [['legacy', 'Legacy']] : []), ['news', 'News']], 'ct');
   let h = '';
   if (tab === 'cal') {
     const ch = S.mode === 'legend' ? G.CHAPTERS[S.ch - 1] : null;
@@ -310,6 +340,14 @@ function pCareer(body) {
       h += `<div class="card"><div class="row sb"><b>${esc(d.label)}</b><span class="pill ${st === 'met' ? 'good' : st === 'late' || late ? 'bad' : d.done ? 'good' : 'warn'}">${st === 'met' ? 'MET' : st === 'late' ? 'LATE' : st === 'lateDone' ? 'DONE LATE' : d.done ? 'READY' : d.days + ' DAYS'}</span></div>
         <div class="muted small">${G.D.fmt(d.date, { month: 'short', day: 'numeric', year: 'numeric' })} · ${esc(d.prog)}</div><div class="prog"><i style="width:${Math.min(1, d.pct) * 100}%"></i></div></div>`;
     }
+  } else if (tab === 'fans') {
+    const L = S.fanLog || [], max = Math.max(.02, ...L.map(l => Math.abs(l.pct)));
+    const m = S.mom ?? 0, mood = S.viral ? ['🔥 Going viral', 'var(--gold)'] : m > .6 ? ['Heating up', 'var(--good)'] : m > .15 ? ['Warm', 'var(--good)'] : m > -.25 ? ['Steady', 'var(--ink)'] : m > -.6 ? ['Cooling off', 'var(--warn)'] : ['Cold', 'var(--bad)'];
+    h += `<div class="card"><div class="row sb"><h3>Fan pulse</h3><b style="color:${mood[1]}">${mood[0]}</b></div>
+      <div class="muted small">How your fans changed each week (the last ${L.length || 0} weeks). Taller bars are bigger swings.</div>
+      <div class="pulse">${L.map(l => `<i class="${l.pct >= 0 ? 'up' : 'dn'}${l.tier === 'viral' ? ' vir' : ''}" style="height:${Math.max(3, Math.abs(l.pct) / max * 50)}px" title="${G.D.fmt(l.d)}: ${(l.pct * 100).toFixed(1)}%"></i>`).join('') || '<span class="muted small">Play a week to see it.</span>'}</div></div>
+      <div class="card"><h3>What moves your fans</h3><div class="muted small" style="line-height:1.5">Strong recent songs, high hype and staying busy (posts, shows, interviews, opportunities) make good weeks likelier, and sometimes a viral moment that grows bigger every week. Long quiet stretches, low mood and weak songs bring losses. Meeting fans softens bad weeks.</div></div>
+      ${L.filter(l => l.why).slice(-8).reverse().map(l => `<div class="card row sb"><div><b>${esc(l.why)}</b><div class="muted small">Week of ${G.D.fmt(l.d)}</div></div><b class="${l.pct >= 0 ? 'pos' : 'neg'}">${l.pct >= 0 ? '+' : '−'}${Math.abs(l.pct * 100).toFixed(1)}%</b></div>`).join('')}`;
   } else if (tab === 'score') {
     const b = S.chScore || {};
     h += `<div class="card"><div class="row sb"><h3>Career score</h3><b style="font-size:26px">${Math.round(S.score)}</b></div>

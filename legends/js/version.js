@@ -1,8 +1,9 @@
 // The game's version. Bump VERSION, add a line to NOTES and update version.json together;
 // tests/version.mjs checks that they match. The running game compares itself with version.json
 // on the server to tell players when a newer version is out.
-export const VERSION = '1.6.1';
+export const VERSION = '1.7.0';
 export const NOTES = [
+  ['1.7.0', 'Dec 4, 2026', ['Fans now swing every week: viral moments that grow bigger each week, big and small gains, and big and small losses', 'Opportunities between deadlines: features, pop-up shows, interviews, livestreams, rival call-outs, leaked demos and more (Week → Opportunities)', 'The fan counter shows this week\'s change, and Career → Fans charts your last six months']],
   ['1.6.1', 'Dec 3, 2026', ['Phones always load the newest game files instead of a saved old copy', 'Tidier layout when you hold your phone sideways']],
   ['1.6.0', 'Dec 3, 2026', ['Version number on the title screen and in Settings', 'A note when a new version is out, and a "What\'s new" list after you update']],
   ['1.5.0', 'Dec 3, 2026', ['Cleaner phone layout: a compact menu that no longer overlaps', 'In-game pop-ups for retiring, restarting, replacing saves and renaming songs']],

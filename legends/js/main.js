@@ -33,6 +33,7 @@ app.sceneFor = function (info) {
   if (!info) return { set: 'street', anim: 'idle' };
   if (info.act === 'show') { const v = info.tour && info.tour.venue; return { set: v === 'stadium' ? 'stadium' : v === 'festival' ? 'festival' : 'arena', anim: 'sing' }; }
   if (info.act === 'opener') return { set: 'arena', anim: 'guitar' };
+  if (info.act === 'side') return { set: (info.gig && info.gig.data.set) || 'street', anim: (info.gig && info.gig.data.anim) || 'wave' };
   if (info.act === 'festival') return { set: (info.gig && info.gig.data.set) || 'festival', anim: 'sing' };
   if (info.act === 'awardshow') return { set: 'awards', anim: 'wave' };
   const A = ACTS[info.act] || FIXED_ACTS[info.act];

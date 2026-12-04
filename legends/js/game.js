@@ -74,6 +74,143 @@ const FAN_CAP = 3.5e8;
 function fansPct(p) { const n = fans() * p / 100; addFans(n); return n; }
 function sc(n, cat) { S.score += n; if (S.chScore) { S.chScore[cat] = (S.chScore[cat] || 0) + n; } return n; }
 
+// ---------- fan momentum ----------
+// Every week fans swing on top of what you did: a viral moment that compounds for a few weeks,
+// a big or small rise, a flat week, or a small or big loss. Good recent songs, hype and staying
+// active tilt the odds up; going quiet, low mood and weak releases tilt them down.
+function clipPlace(y) { return y < 1985 ? 'radio' : y < 2005 ? 'music TV' : y < 2016 ? 'video sites' : apps(y).video || apps(y).social; }
+function recentSong() { const r = S.songs.filter(s => s.released).sort((a, b) => (b.relDate || '') < (a.relDate || '') ? -1 : 1); return r[0] && r[0].title; }
+function swingFans(g) { // g is a fraction: .05 = +5%
+  if (S.mode === 'legend') { const before = fans(); if (g > 0) g /= Math.pow(Math.max(1, S.fanMult), 2); S.fanMult = clamp(S.fanMult * (1 + g), .15, 4); return fans() - before; } // far ahead of history, gains come harder
+  if (g > 0) return addFans(Math.max(S.fans, 3000) * g);
+  const n = S.fans * g; S.fans = Math.max(0, S.fans + n); return n;
+}
+const between = (a, b) => a + R() * (b - a);
+function momentum() {
+  const recentQ = S.songs.filter(s => s.released && s.relDate && D.diff(s.relDate, S.date) < 60);
+  const q = recentQ.length ? recentQ.reduce((a, s) => a + s.q, 0) / recentQ.length : null;
+  const busy = S.history.slice(-7).filter(h => ['social', 'gig', 'radio', 'tv', 'video', 'show', 'opener', 'festival', 'side'].includes(h.a)).length;
+  const lastRel = S.songs.filter(s => s.released && s.relDate).reduce((a, s) => s.relDate > a ? s.relDate : a, '');
+  const quiet = lastRel ? D.diff(lastRel, S.date) / 7 : 0;
+  return { q, quiet, m: (S.hype - (S.mode === 'rise' ? 25 : 50)) / 80 + (q != null ? (q - (S.mode === 'rise' ? 60 : 72)) / 30 : -.1) + Math.min(3, busy) * .06 - (quiet > 30 ? .4 : quiet > 16 ? .15 : 0) - (S.mood < 30 ? .25 : 0) + (S.loyal > 0 ? .15 : 0) };
+}
+function fanSwing(out) {
+  const y = D.year(S.date), song = recentSong(), soc = apps(y).social, place = clipPlace(y);
+  let g = 0, tier = 'flat', why = '';
+  const v = S.viral;
+  if (v && v.left > 0) { // a viral moment compounds: each week bigger than the last until it burns out
+    g = Math.min(.2, v.g); v.g *= 1.4; v.left--; v.wk++;
+    tier = 'viral'; why = `${v.what}: week ${v.wk} and still growing`;
+    if (!v.left) { S.viral = null; S.viralCd = 10; news(`${S.name}'s viral moment cools off`); }
+  } else {
+    const mo = momentum(); S.mom = mo.m; const r = mo.m * .7 + (R() - .5) * 1.6;
+    if (S.viralCd > 0) S.viralCd--;
+    if (!(S.viralCd > 0) && R() < clamp(.012 + .03 * Math.max(0, mo.m), .012, .07)) { // rare: a few times in a career, likelier when everything is clicking
+      const what = pick(song ? [`A fan clip of "${song}" blows up on ${place}`, `"${song}" turns into a dance trend on ${place}`, `Everyone on ${soc} is quoting "${song}"`] : [`A clip of you performing blows up on ${place}`, `Your interview goes viral on ${soc}`]);
+      S.viral = { what, g: between(.02, .035) * 1.4, left: 1 + (R() * 4 | 0), wk: 1 };
+      g = S.viral.g / 1.4; tier = 'viral'; why = what; news(`${S.name} is going viral: ${what.toLowerCase()}`);
+    } else if (r > .6) { g = between(.02, .045); tier = 'up2'; why = pick(song ? [`Critics rave about "${song}"`, `A big playlist adds "${song}"`, `"${song}" is all over ${place}`] : ['Word of mouth after your shows', `Your posts are catching on with ${soc}`]); }
+    else if (r > .15) { g = between(.004, .016); tier = 'up'; why = 'New listeners are finding your music'; }
+    else if (r > -.2) { g = between(-.003, .003); tier = 'flat'; }
+    else if (r > -.68) { g = -between(.004, .016); tier = 'down'; why = mo.quiet > 16 ? 'Fans drift off while things are quiet' : S.mood < 30 ? 'You seem worn out, and fans notice' : pick([song ? `A lukewarm review of "${song}"` : 'A lukewarm review', 'Fans move on to a new act this week']); }
+    else { g = -between(.025, .06) * (S.loyal > 0 ? .5 : 1); tier = 'down2'; why = mo.quiet > 40 ? 'Fans think you\'ve disappeared' : pick([`An old interview resurfaces and fans are upset`, `A rumor spreads on ${soc}`, song ? `"${song}" gets panned` : 'A bad review spreads', `A messy moment on ${place} goes around`]); news(`Bad week for ${S.name}: ${why.toLowerCase()}`); }
+  }
+  if (S.loyal > 0) S.loyal--;
+  const n = swingFans(g);
+  if (tier === 'viral' || tier === 'up2' || tier === 'down2') { // small ups and downs show in the fan counter and the Fans chart
+    const pct = (g * 100).toFixed(1).replace('-', '−');
+    out.push({ toast: `${tier === 'viral' ? '🔥 ' : ''}${why}. ${g >= 0 ? '+' : ''}${pct}% fans (${n >= 0 ? '+' : '−'}${fmtN(Math.abs(n))})`, good: g > 0, bad: g < 0 });
+  }
+  return { g, tier, why };
+}
+// The week's total fan change (shows, releases and swings together), for the HUD and the Career chart.
+function logFans(sw) {
+  const now = fans(), prev = S.fansPrev || now;
+  S.fanWk = prev ? now / prev - 1 : 0; S.fansPrev = now;
+  S.fanLog = (S.fanLog || []).concat([{ d: S.date, pct: S.fanWk, tier: sw.tier, why: sw.why }]).slice(-26);
+}
+
+// ---------- opportunities: optional things to do between deadlines ----------
+// Each takes a day on your calendar (booked on the next free day) or is decided on the spot,
+// and most can turn out great, fine or badly.
+const ARTISTS = ['Nova Reyes', 'The Midnight Kites', 'DJ Halcyon', 'Juno Park', 'Marlo Grey', 'Sol & the Tides', 'Kaia Blue', 'Rookie Saint', 'Velvet Static', 'Ash Monroe'];
+const OPPS = {
+  collab: { title: () => 'Feature request', body: o => `${o.who} wants you on their next single. One studio day.`, set: 'studio', anim: 'record', book: true, energy: 14, ok: () => true,
+    choices: [['Record the feature', [[.25, .03, .07, 'The feature is a hit', true], [.55, .005, .02, 'The feature does fine'], [.2, -.012, -.003, 'The feature flops']]]] },
+  popup: { title: () => 'Pop-up show', body: o => `A free show in ${o.city}, announced the day before. Small crowd, big chance someone films it.`, set: 'bar', anim: 'guitar', book: true, energy: 14, ok: () => true,
+    choices: [['Play the pop-up', [[.15, .02, .04, 'A video of the pop-up show goes viral', true], [.7, .004, .015, 'The pop-up crowd loves it'], [.15, -.008, -.002, 'Barely anyone shows up']]]] },
+  charity: { title: () => 'Charity concert', body: () => 'A benefit show for a children\'s hospital. No pay, but it means a lot.', set: 'theater', anim: 'sing', book: true, energy: 12, mood: 10, ok: () => true,
+    choices: [['Play for free', [[1, .006, .02, 'The benefit raises a lot, and fans love you for it']]]] },
+  podcast: { title: () => 'Big interview', body: o => `${o.outlet} wants a long sit-down interview.`, set: 'radio', anim: 'talk', book: true, energy: 8, skill: 'media', ok: () => true,
+    choices: [['Do the interview', [[.3, .015, .035, 'The interview is honest and funny. People share it everywhere'], [.5, .003, .012, 'A good, calm interview'], [.2, -.035, -.01, 'A quote gets taken out of context']]]] },
+  latenight: { title: () => 'Late-night TV game', body: o => `${o.show} wants you for a comedy game segment, not just a song.`, set: 'tv', anim: 'cheer', book: true, energy: 10, ok: () => fans() > 2e5,
+    choices: [['Go on the show', [[.2, .02, .04, 'Your game segment is the clip of the week', true], [.65, .006, .02, 'A fun segment'], [.15, -.015, -.004, 'The bit falls flat']]]] },
+  meetup: { title: () => 'Fan meet-up', body: () => 'Spend an afternoon meeting fans, signing things and taking photos.', set: 'home', anim: 'wave', book: true, energy: 16, loyal: 8, ok: () => true,
+    choices: [['Meet the fans', [[1, .003, .01, 'Fans leave with stories to tell. They\'ll stick with you through a bad week']]]] },
+  camp: { title: () => 'Songwriting camp', body: o => `${o.who} invites you to a two-session writing camp.`, set: 'bedroom', anim: 'write', book: true, energy: 12, skillUp: ['write', 2.5], ok: () => true,
+    choices: [['Join the camp', [[1, 0, .004, 'You come back writing better']]]] },
+  live: { title: o => o.y < 2008 ? 'Radio call-in show' : 'Livestream Q&A', body: o => o.y < 2008 ? 'A station invites you to take fan calls live on air tonight.' : `Go live on ${o.soc} tonight and answer fan questions.`, energy: 4, ok: () => !blackout(),
+    choices: [['Go live', [[.15, .02, .045, 'A moment from the stream goes viral', true], [.7, .003, .01, 'A warm, fun hour with fans'], [.15, -.02, -.005, 'An awkward answer gets clipped']]], ['Not tonight', [[1, 0, 0, 'You skip it']]]] },
+  diss: { title: () => 'A rival calls you out', body: o => `${o.who} takes a shot at you in an interview. Everyone is waiting to see what you do.`, energy: 2, skill: 'media', ok: () => fans() > 1e5,
+    choices: [['Clap back', [[.4, .03, .07, 'Your clap-back wins the internet'], [.6, -.065, -.02, 'The feud makes you look petty']]], ['Take the high road', [[.75, .004, .015, 'Fans respect the class'], [.25, -.008, -.002, 'Some fans wanted you to fight back']]], ['Say nothing', [[1, -.008, 0, 'The story fades']]]] },
+  leak: { title: () => 'A demo leaked', body: o => `An unfinished demo of "${o.song}" is going around online.`, energy: 2, ok: o => !!o.song,
+    choices: [['Put out the demo officially', [[.5, .02, .05, 'Fans love hearing the raw version'], [.5, -.03, -.008, 'It sounds unfinished, and fans say so']]], ['Ask fans not to share it', [[.6, .002, .008, 'Fans rally around you'], [.4, -.012, -.003, 'It spreads anyway']]]] },
+  remix: { title: () => 'Fan remix contest', body: o => `Open the stems of "${o.rel}" and let fans remix it.`, energy: 4, hype: 8, ok: o => !!o.rel,
+    choices: [['Launch the contest', [[.2, .015, .035, 'A fan remix takes off', true], [.8, .003, .012, 'Thousands of remixes come in']]], ['Not now', [[1, 0, 0, 'Maybe later']]]] },
+};
+function oppCtx() {
+  const y = D.year(S.date), open = S.songs.find(s => !s.released && s.w >= 100 && !s.cut), rel = S.songs.filter(s => s.released).slice(-1)[0];
+  return { y, soc: apps(y).social, who: pick(ARTISTS), city: pick(['Austin', 'Brooklyn', 'Chicago', 'Seattle', 'Atlanta', 'Denver', 'Toronto', 'London']), outlet: pick(y < 2010 ? ['A music magazine', 'A morning radio show', 'A late-night radio host'] : ['A huge podcast', 'A music magazine', 'A morning radio show']), show: pick(TV_SHOWS), song: open && open.title, rel: rel && rel.title };
+}
+function weeklyOpps(out) {
+  S.opps = (S.opps || []).filter(o => !o.done && o.exp >= S.date);
+  const d = nextDeadline(), free = !d || d.days > 21;
+  let n = (R() < (free ? .7 : .3) ? 1 : 0) + (free && R() < .2 ? 1 : 0);
+  if (S.mode === 'legend' && S.chapterDone) n = 0;
+  while (n-- > 0 && S.opps.length < 4) {
+    const ctx = oppCtx(), keys = Object.keys(OPPS).filter(k => OPPS[k].ok(ctx) && !S.opps.some(o => o.type === k));
+    if (!keys.length) break;
+    const type = pick(keys), T = OPPS[type];
+    const o = { id: id('o'), type, ctx, title: T.title(ctx), body: T.body(ctx), exp: D.add(S.date, 10 + (R() * 5 | 0)), book: !!T.book, choices: T.choices.map(c => c[0]) };
+    S.opps.push(o);
+    out.push({ toast: `New opportunity: ${o.title}. Open Week to see it.`, good: true });
+  }
+}
+export function opportunities() { return (S.opps || []).filter(o => !o.done && o.exp >= S.date); }
+export function oppDate(o) { const d = freeRun(D.add(S.date, 1), 1); return d <= o.exp ? d : null; }
+// Pick a choice. Booked ones go on the calendar and play out that day; the rest happen now.
+export function takeOpp(o, ci = 0) {
+  const T = OPPS[o.type];
+  if (T.book && ci === 0) {
+    const d = oppDate(o); if (!d) return { msg: 'No free day before it expires.', bad: true };
+    o.done = true; o.booked = d; S.gigs = S.gigs || [];
+    S.gigs.push({ date: d, kind: 'side', label: o.title, data: { type: 'side', opp: o, set: T.set, anim: T.anim } });
+    return { msg: `Booked for ${D.fmt(d)}.` };
+  }
+  o.done = true; return resolveOpp(o, ci);
+}
+function resolveOpp(o, ci = 0) {
+  const T = OPPS[o.type], list = T.choices[ci][1];
+  S.energy = clamp(S.energy - (T.energy || 0), 0, 100);
+  if (T.mood) S.mood = clamp(S.mood + T.mood, 0, 100);
+  if (T.hype) S.hype = clamp(S.hype + T.hype, 0, 100);
+  if (T.loyal) S.loyal = Math.max(S.loyal || 0, T.loyal);
+  if (T.skillUp) S.skills[T.skillUp[0]] = Math.min(100, S.skills[T.skillUp[0]] + T.skillUp[1]);
+  // skills tilt the odds: a strong skill makes the good outcomes likelier
+  const tilt = T.skill ? (S.skills[T.skill] - 50) / 100 : 0;
+  const w = list.map(([p, lo, hi]) => Math.max(.02, p * (1 + tilt * Math.sign(lo + hi))));
+  let r = R() * w.reduce((a, b) => a + b, 0), k = 0; while (r > w[k] && k < w.length - 1) r -= w[k++];
+  const [, lo, hi, txt, viral] = list[k];
+  const g = lo === hi ? lo : between(lo, hi);
+  let n = 0; if (g) n = swingFans(g);
+  if (viral && !(S.viral && S.viral.left) && !(S.viralCd > 0)) { S.viral = { what: txt, g: between(.02, .03) * 1.4, left: 1 + (R() * 3 | 0), wk: 1 }; news(`${S.name} is going viral: ${txt.toLowerCase()}`); }
+  S.counts.opps = (S.counts.opps || 0) + 1;
+  if (Math.abs(g) >= .02) news(`${S.name}: ${txt.toLowerCase()}`);
+  const msg = `${txt}.${g ? ` ${g > 0 ? '+' : '−'}${fmtN(Math.abs(n))} fans.` : ''}${viral ? ' It\'s going viral!' : ''}`;
+  o.result = msg;
+  return { msg, good: g > 0, bad: g < 0 };
+}
+
 // ---------- new games ----------
 export function newLegend(n = 1, carry, lid) {
   setLegend(lid || (carry && carry.legend) || LEG.id);
@@ -447,6 +584,9 @@ function doFixed(info, out) {
     out.push({ show: { tour: t, city: sh.city, rating, att, money, fans: f } });
     if (t.shows.every(x => x.done) && t.farewell) out.push({ farewellDone: true });
     if (t.shows.every(x => x.done)) { t.status = 'done'; const avg = Math.round(t.ratingSum / t.shows.length); const pts = sc(Math.round(avg * 1.6), 'shows'); out.push({ toast: `${t.name} is over. ${t.shows.length} shows, ${avg}% average rating. +${pts}`, good: true }); news(`${S.name} wraps ${t.name} after ${t.shows.length} shows`); }
+  } else if (info.act === 'side') {
+    const r = resolveOpp(info.gig.data.opp); info.gig.done = true;
+    out.push({ caption: `${info.gig.label}` }); out.push({ toast: r.msg, good: r.good, bad: r.bad });
   } else if (info.act === 'shoot') {
     S.energy = clamp(S.energy - 15, 0, 100); out.push({ caption: `On set: ${info.movie.title}, as ${info.movie.role}` });
   } else if (info.act === 'festival' || info.act === 'awardshow' || info.act === 'tvgig') {
@@ -579,12 +719,14 @@ function weekly(out) {
   // followers drift toward a share of fans
   const target = fans() * (y < 2009 ? .25 : .7);
   S.followers += (target - S.followers) * .05;
+  const sw = fanSwing(out); logFans(sw);
+  weeklyOpps(out);
   if (S.mode === 'rise') {
     addFans(total * .0006 + S.followers * .002);
     // fans drift away slowly, faster when you go quiet for a long time
     const lastRel = S.projects.filter(p => p.status === 'released').reduce((a, p) => p.relDate > a ? p.relDate : a, S.careerStart || S.date);
     const gap = D.diff(lastRel, S.date) / 365;
-    S.fans *= 1 - (.0012 + Math.min(.0015, careerYears() * .00006) + (gap > 1 ? .002 : 0) + (gap > 3 ? .004 : 0));
+    S.fans *= 1 - (.0004 + Math.min(.0015, careerYears() * .00006) + (gap > 1 ? .002 : 0) + (gap > 3 ? .004 : 0)); // the weekly fan swing covers ordinary ups and downs
   }
   // fan comments on posts / feed
   if (R() < .7) S.feed = [{ who: '@' + pick(['swiftie', 'musiclover', 'jess', 'marco', 'ana', 'tk', 'luna', 'sam']) + (R() * 999 | 0), text: pick(FAN_LINES), d: S.date }, ...(S.feed || [])].slice(0, 30);

@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="Legends">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&display=swap" rel="stylesheet">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","./js/avatar.js":"./js/avatar.js?v=1.6.1","./js/chapters.js":"./js/chapters.js?v=1.6.1","./js/chapters2.js":"./js/chapters2.js?v=1.6.1","./js/data.js":"./js/data.js?v=1.6.1","./js/game.js":"./js/game.js?v=1.6.1","./js/legends.js":"./js/legends.js?v=1.6.1","./js/lg_adele.js":"./js/lg_adele.js?v=1.6.1","./js/lg_ariana.js":"./js/lg_ariana.js?v=1.6.1","./js/lg_badbunny.js":"./js/lg_badbunny.js?v=1.6.1","./js/lg_beyonce.js":"./js/lg_beyonce.js?v=1.6.1","./js/lg_doja.js":"./js/lg_doja.js?v=1.6.1","./js/lg_dolly.js":"./js/lg_dolly.js?v=1.6.1","./js/lg_drake.js":"./js/lg_drake.js?v=1.6.1","./js/lg_kendrick.js":"./js/lg_kendrick.js?v=1.6.1","./js/lg_mj.js":"./js/lg_mj.js?v=1.6.1","./js/lg_weeknd.js":"./js/lg_weeknd.js?v=1.6.1","./js/main.js":"./js/main.js?v=1.6.1","./js/sfx.js":"./js/sfx.js?v=1.6.1","./js/stage.js":"./js/stage.js?v=1.6.1","./js/ui.js":"./js/ui.js?v=1.6.1","./js/ui2.js":"./js/ui2.js?v=1.6.1","./js/version.js":"./js/version.js?v=1.6.1","./js/world.js":"./js/world.js?v=1.6.1"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","./js/avatar.js":"./js/avatar.js?v=1.7.0","./js/chapters.js":"./js/chapters.js?v=1.7.0","./js/chapters2.js":"./js/chapters2.js?v=1.7.0","./js/data.js":"./js/data.js?v=1.7.0","./js/game.js":"./js/game.js?v=1.7.0","./js/legends.js":"./js/legends.js?v=1.7.0","./js/lg_adele.js":"./js/lg_adele.js?v=1.7.0","./js/lg_ariana.js":"./js/lg_ariana.js?v=1.7.0","./js/lg_badbunny.js":"./js/lg_badbunny.js?v=1.7.0","./js/lg_beyonce.js":"./js/lg_beyonce.js?v=1.7.0","./js/lg_doja.js":"./js/lg_doja.js?v=1.7.0","./js/lg_dolly.js":"./js/lg_dolly.js?v=1.7.0","./js/lg_drake.js":"./js/lg_drake.js?v=1.7.0","./js/lg_kendrick.js":"./js/lg_kendrick.js?v=1.7.0","./js/lg_mj.js":"./js/lg_mj.js?v=1.7.0","./js/lg_weeknd.js":"./js/lg_weeknd.js?v=1.7.0","./js/main.js":"./js/main.js?v=1.7.0","./js/sfx.js":"./js/sfx.js?v=1.7.0","./js/stage.js":"./js/stage.js?v=1.7.0","./js/ui.js":"./js/ui.js?v=1.7.0","./js/ui2.js":"./js/ui2.js?v=1.7.0","./js/version.js":"./js/version.js?v=1.7.0","./js/world.js":"./js/world.js?v=1.7.0"}}</script>
 <style>
 :root{--ice:#8fd8ff;--ice2:#4ab6ff;--ink:#f4f7fb;--dim:#a9b6c8;--glass:rgba(12,16,26,.62);--glass2:rgba(22,28,42,.82);--line:rgba(160,200,255,.16);
  --good:#5ee6a0;--bad:#ff6a7a;--warn:#ffc44d;--gold:#f3c64f;--r:18px;--font:'Outfit',system-ui,-apple-system,Segoe UI,sans-serif}
@@ -188,6 +188,10 @@ body[data-era="60s"] #cine::after,body[data-era="70s"] #cine::after{content:'';p
 #title .tfaces{display:flex;padding-left:4px;margin:-2px 0 2px}
 #title .tfaces img{width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#5a4a9a,#1a1236);box-shadow:0 0 0 2px #f3c64f,0 3px 8px rgba(0,0,0,.5);margin-right:-5px}
 #title .tile{min-height:76px;cursor:pointer}
+.pulse{display:flex;align-items:center;gap:3px;height:110px;margin-top:8px;padding:0 2px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:linear-gradient(transparent calc(50% - .5px),var(--line) calc(50% - .5px),var(--line) calc(50% + .5px),transparent calc(50% + .5px))}
+.pulse i{flex:1;min-width:3px;border-radius:3px;background:var(--good);align-self:flex-end;margin-bottom:55px}
+.pulse i.dn{background:var(--bad);align-self:flex-start;margin-top:55px;margin-bottom:0}
+.pulse i.vir{background:var(--gold);box-shadow:0 0 8px var(--gold)}
 #title .vtag{position:absolute;left:max(14px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));padding:5px 10px;border-radius:999px;background:var(--glass);border:1px solid var(--line);color:var(--dim);font:700 12px var(--font);letter-spacing:.04em;cursor:pointer}
 .vnotes{margin:6px 0 0;padding-left:18px;font-size:14px;line-height:1.45}
 #upd{position:fixed;z-index:90;left:50%;transform:translateX(-50%);top:max(10px,env(safe-area-inset-top));width:min(520px,calc(100% - 24px));display:flex;align-items:center;gap:10px;padding:10px 10px 10px 14px;border-radius:16px;background:var(--glass2);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(143,216,255,.45);box-shadow:0 10px 30px rgba(0,0,0,.45);font-size:14px;animation:pin .25s}
@@ -278,6 +282,6 @@ body[data-era="60s"] #cine::after,body[data-era="70s"] #cine::after{content:'';p
   </div>
 </div>
 <div id="toasts"></div>
-<script type="module" src="js/main.js?v=1.6.1"></script>
+<script type="module" src="js/main.js?v=1.7.0"></script>
 </body>
 </html>
