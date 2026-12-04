@@ -138,6 +138,7 @@ export function chartWeek(top, out) {
   const rv = rivals(), pm = Object.fromEntries(s.projects.map(p => [p.id, p]));
   const rel = s.songs.filter(x => x.released), albs = s.projects.filter(p => p.status === 'released' && p.type !== 'single');
   for (const p of albs) { p.wkU = Math.max(0, (p.units || p.firstWeek || 0) - (p.lastU || 0)); p.lastU = p.units || p.firstWeek || 0; }
+  for (const p of albs) if (p.parent) { const par = albs.find(x => x.id === p.parent); if (par) par.wkU += p.wkU; } // Billboard counts a deluxe with the original
   const prevAll = (s.cs && s.cs.c) || {}, res = {}, mine = [];
   for (const c of chartsOn(now)) {
     const prev = Object.fromEntries((prevAll[c.id] || []).map(e => [e[0], e])), bias = c.bias || {};
@@ -150,7 +151,7 @@ export function chartWeek(top, out) {
     rl.sort((a, b) => b[1] - a[1]); rl = rl.slice(0, c.n);
     const ents = rl.map(([k], i) => [k, tc * (c.kind === 'album' ? albCurve(i + 1) : min + (1 - min) * kN(i + 1, c.n)) * (.95 + R() * .1)]);
     // yours
-    if (c.kind === 'album') for (const p of albs) if (fOk(fam(G.projGenre(p))) && p.wkU >= tc * albCurve(c.n) * .9) ents.push(['p' + p.id, p.wkU]);
+    if (c.kind === 'album') for (const p of albs) if (!p.parent && fOk(fam(G.projGenre(p))) && p.wkU >= tc * albCurve(c.n) * .9) ents.push(['p' + p.id, p.wkU]);
     // Billboard's recurrent rule: a song over a year old stays only while it's in the top quarter of the chart
     const recur = ents.length >= c.n / 4 ? ents[Math.floor(c.n / 4) - 1][1] : 0;
     if (c.kind === 'song') for (const x of rel) {

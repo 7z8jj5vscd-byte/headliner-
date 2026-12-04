@@ -315,6 +315,7 @@ export async function releaseFlow(p) {
   }
   const r = G.doRelease(p, how);
   if (r.delayed) { toast(`${p.title} is pushed to ${G.D.fmt(r.date)}.`, 'bad'); return; }
+  if (r.edNote) toast(r.edNote.toast, r.edNote.bad ? 'bad' : 'good');
   const pl = Object.entries(p.fwPlat || {}).sort((a, b) => b[1] - a[1]).slice(0, 3);
   await cinematic({
     set: 'city', anim: 'cheer', kicker: 'Out now', title: p.title, fx: ['confetti', 'lights'],

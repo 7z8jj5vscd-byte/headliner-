@@ -225,6 +225,7 @@ function pStudio(body) {
           <div class="muted small">${esc(f.outlook)}</div>
           <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn ghost small gen" data-p="${p.id}">Genre: ${esc(genreName(g))} ${gm > 1.02 ? '▲' : gm < .98 ? '▼' : ''}</button>
           ${p.type !== 'single' ? `<button class="btn ghost small roll" data-p="${p.id}">${p.rollout ? 'Rollout: ' + esc(G.ROLL_STYLES[p.rollout.style].name) : 'Plan the rollout'}</button>` : ''}
+          ${p.type !== 'single' ? `<button class="btn ghost small edn" data-p="${p.id}">Editions: ${esc(app.EX.editionOf(p).name)}</button>` : ''}
           <button class="btn ghost small fcd" data-p="${p.id}">Full forecast</button></div></div>`; })()}
         <div class="lbl muted small" style="margin-top:8px">Producer</div>
         <div class="opts">${G.availableProducers().map(x => `<button class="opt prod${p.producer === x.id ? ' on' : ''}" data-p="${p.id}" data-x="${x.id}">${esc(x.name)}<small>${x.cost ? G.fmtM(x.cost * (S.mode === 'legend' ? 1 + (S.ch - 1) * .5 : 1)) + ' · ' : ''}+${x.q} mix quality · ${x.speed}x speed</small></button>`).join('')}</div>
@@ -244,7 +245,9 @@ function pStudio(body) {
       <div class="muted small" style="margin-top:6px">${rel.filter(x => x.cert).length} certified songs · ${S.songs.filter(x => x.peak === 1).length} No. 1s · ${S.songs.filter(x => x.peak && x.peak <= 10).length} top 10s</div></div>`;
     h += done.map(p => `<div class="card"><div class="row sb"><h3>${esc(p.title)}</h3><span>${p.cert ? `<span class="pill gold">${p.cert}</span> ` : ''}<span class="pill good">${p.rating}/100</span></span></div>
       <div class="muted small">Released ${G.D.fmt(p.relDate, { month: 'short', day: 'numeric', year: 'numeric' })} · First week ${G.fmtN(p.firstWeek)}${p.real ? ` vs real ${G.fmtN(p.real)}` : ''}${p.units ? ` · ${G.fmtN(p.units)} units so far` : ''}</div>
-      ${p.fwSold != null ? `<div class="muted small">First week: ${G.fmtN(p.fwSold)} sold${p.fwStreams ? ` · ${G.fmtN(p.fwStreams)} streams` : ''}</div>` : ''}</div>`).join('');
+      ${p.fwSold != null ? `<div class="muted small">First week: ${G.fmtN(p.fwSold)} sold${p.fwStreams ? ` · ${G.fmtN(p.fwStreams)} streams` : ''}</div>` : ''}
+      ${p.cpk && p.cpk.bb200 ? `<div class="muted small">Billboard 200: peak #${p.cpk.bb200[0]}, ${p.cpk.bb200[1]} weeks${p.bbRank ? ` · #${p.bbRank} this week` : ''}</div>` : ''}
+      ${p.type !== 'single' ? `<div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">${app.EX.canDeluxe(p) ? `<button class="btn ghost small dlxb" data-p="${p.id}">Deluxe edition</button>` : p.deluxe ? '<span class="pill ice">Deluxe edition planned</span>' : ''}<button class="btn ghost small rmxb" data-p="${p.id}">Remix a song</button></div>` : ''}</div>`).join('');
     h += `<div class="card"><h3>Songs (${rel.length})</h3><div class="muted small" style="margin-bottom:4px">Tap a song for its numbers on every platform.</div>${rel.map(s => `<button class="song sstat" data-s="${s.id}"><span class="ttl">${esc(s.title)}${s.holiday ? ' 🎄' : ''}${s.single ? ' <span class="pill ice">single</span>' : ''}${s.cert ? ` <span class="pill gold">${s.cert}</span>` : ''}<small class="muted">${s.streams ? G.fmtN(s.streams) + ' streams' : G.fmtN(s.sold || 0) + ' sold'}${s.views ? ' · ' + G.fmtN(s.views) + ' views' : ''}${s.peak ? ' · peak #' + s.peak : ''}</small></span><span class="q">${s.q}</span></button>`).join('') || '<div class="muted">Nothing out yet.</div>'}</div>`;
   } else if (tab === 'new') {
     const ty = panelState.nty || 'single';
@@ -260,6 +263,10 @@ function pStudio(body) {
   on('.gen', el => app.U4.genrePicker(S.projects.find(x => x.id === el.dataset.p)));
   on('.roll', el => app.U4.rolloutMeeting(S.projects.find(x => x.id === el.dataset.p), true));
   on('.fcd', el => app.U4.forecastModal(S.projects.find(x => x.id === el.dataset.p)));
+  on('.edn', el => app.U6.editionsPicker(S.projects.find(x => x.id === el.dataset.p)));
+  on('.feat', el => app.U6.featurePicker(S.songs.find(x => x.id === el.dataset.s)));
+  on('.dlxb', el => app.U6.deluxe(S.projects.find(x => x.id === el.dataset.p)));
+  on('.rmxb', el => app.U6.remixPicker(S.projects.find(x => x.id === el.dataset.p)));
   on('.hol', el => { const s = S.songs.find(x => x.id === el.dataset.s); G.setHoliday(s, !s.holiday); toast(s.holiday ? `"${s.title || 'This song'}" is now a holiday song.` : 'No longer a holiday song.'); });
   on('.cut', el => { const p = S.projects.find(x => x.id === el.dataset.p); const s = G.projSongs(p).filter(x => !x.cut && x.m < 100).sort((a, b) => a.w + a.r - b.w - b.r)[0]; if (s) { s.cut = true; p.cut++; toast(`Cut a song from ${p.title}.`); } });
   on('.push', el => { const p = S.projects.find(x => x.id === el.dataset.p); const r = G.doRelease(p, 'delay'); p.due = G.D.add(p.due, 14); toast(`${p.title} moved to ${G.D.fmt(r.date)}.`, 'bad'); });
@@ -281,6 +288,7 @@ function songRow(s) {
   return `<div class="song${next ? ' next' : ''}"><span class="n">${s.slot}</span><span class="ttl">${s.title ? esc(s.title) : `<span class="muted">${s.vault ? 'Vault track' : 'Untitled'}</span>`}<small class="muted">${state}</small></span>
     <span class="dots">${st.map(x => `<i class="${x ? 'on' : ''}"></i>`).join('')}</span><span class="q">${s.w >= 100 ? G.songQ(s) : ''}</span>
     <button class="hol small${s.holiday ? '' : ' muted'}" data-s="${s.id}" aria-label="Holiday song" style="opacity:${s.holiday ? 1 : .35}">🎄</button>
+    ${s.w >= 100 && !s.released && !s.feat ? `<button class="btn ghost small feat" data-s="${s.id}" style="padding:3px 7px">+ feat.</button>` : ''}
     <button class="ren muted small" data-s="${s.id}" aria-label="Name this song">✎</button>
     ${s.w < 100 && p && p.status === 'open' ? `<button class="btn small ${next ? '' : 'ghost'} pick" data-s="${s.id}">${next ? '★ Next' : 'Write next'}</button>` : ''}</div>`;
 }

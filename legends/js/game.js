@@ -3,6 +3,7 @@ import { LEGENDS, LEGEND_ORDER } from './legends.js';
 import { TOUR_LOOKS } from './tourlooks.js';
 import * as CH from './charts.js';
 import * as AW from './awards.js';
+import * as EX from './extras.js';
 import { ACTS, FESTIVALS, AWARD_SHOWS, BRANDS, FILMS, TV_SHOWS, FAN_LINES, CRITIC_LINES, apps, platforms, HIST_GENRE, genreTrend, genreParent, genresIn, genreName } from './world.js';
 
 // The active Legend. CHAPTERS is a live binding, so importers always see the current artist's chapters.
@@ -77,6 +78,7 @@ function addFans(n, why) {
 }
 const FAN_CAP = 3.5e8;
 function fansPct(p) { const n = fans() * p / 100; addFans(n); return n; }
+const scG = (n, cat) => sc(n, cat);
 function sc(n, cat) { S.score += n; if (S.chScore) { S.chScore[cat] = (S.chScore[cat] || 0) + n; } return n; }
 
 // ---------- fan momentum ----------
@@ -165,7 +167,8 @@ const OPPS = {
 };
 function oppCtx() {
   const y = D.year(S.date), open = S.songs.find(s => !s.released && s.w >= 100 && !s.cut), rel = S.songs.filter(s => s.released).slice(-1)[0];
-  return { y, soc: apps(y).social, who: pick(ARTISTS), city: pick(['Austin', 'Brooklyn', 'Chicago', 'Seattle', 'Atlanta', 'Denver', 'Toronto', 'London']), outlet: pick(y < 2010 ? ['A music magazine', 'A morning radio show', 'A late-night radio host'] : ['A huge podcast', 'A music magazine', 'A morning radio show']), show: pick(TV_SHOWS), song: open && open.title, rel: rel && rel.title };
+  let who = pick(ARTISTS); try { const a = CH.rivals().ar.filter(x => !x.gone && x.a1 >= y); if (a.length) who = pick(a.slice(-30)).n; } catch (e) { }
+  return { y, soc: apps(y).social, who, city: pick(['Austin', 'Brooklyn', 'Chicago', 'Seattle', 'Atlanta', 'Denver', 'Toronto', 'London']), outlet: pick(y < 2010 ? ['A music magazine', 'A morning radio show', 'A late-night radio host'] : ['A huge podcast', 'A music magazine', 'A morning radio show']), show: pick(TV_SHOWS), song: open && open.title, rel: rel && rel.title };
 }
 function weeklyOpps(out) {
   S.opps = (S.opps || []).filter(o => !o.done && o.exp >= S.date);
@@ -230,12 +233,12 @@ export function newLegend(n = 1, carry, lid) {
   S.look = Object.assign({}, LEG.looks[n]);
   if (!prev && ch.start_state) { S.money = ch.start_state.money; S.skills = Object.assign({}, ch.start_state.skills); S.followers = ch.start_state.followers; }
   if (!prev && ch.start_state && ch.start_state.catalog) for (const c of ch.start_state.catalog) for (let i = 0; i < c.n; i++)
-    S.songs.push({ id: id('s'), pid: 'old_' + i, slot: i + 1, title: `${c.title} · song ${i + 1}`, w: 100, r: 100, m: 100, qw: 80, qr: 80, qm: 80, q: 76 + R() * 10, stage: 'mixed', theme: '', released: true, relDate: c.date, plays: 0, week: 0, peak: 0 });
+    S.songs.push({ id: id('s'), pid: 'old_' + i, slot: i + 1, title: `${c.title} · song ${i + 1}`, w: 100, r: 100, m: 100, qw: 80, qr: 80, qm: 80, q: Math.round(76 + R() * 10), stage: 'mixed', theme: '', released: true, relDate: c.date, plays: 0, week: 0, peak: 0 });
   if (!prev && n > 1) { // jumping in: give a reasonable profile
     S.skills = { write: 70 + n * 2, vocal: 55 + n * 3, guitar: 60, stage: 45 + n * 5, media: 50 + n * 4, produce: 20 + n * 5 };
     S.money = LEG.money[n] || Math.round(curve(ch.start) * 2); S.followers = curve(ch.start) * .6;
     for (const c of CHAPTERS.slice(0, n - 1)) for (const p of c.projects) if (p.type !== 'single') for (let i = 0; i < Math.min(6, p.songs); i++) // a back catalog for setlists
-      S.songs.push({ id: id('s'), pid: 'old_' + p.id, slot: i + 1, title: `${p.title} · song ${i + 1}`, w: 100, r: 100, m: 100, qw: 78, qr: 78, qm: 78, q: 74 + R() * 10, stage: 'mixed', theme: '', released: true, relDate: p.release, plays: 0, week: 0, peak: 0 });
+      S.songs.push({ id: id('s'), pid: 'old_' + p.id, slot: i + 1, title: `${p.title} · song ${i + 1}`, w: 100, r: 100, m: 100, qw: 78, qr: 78, qm: 78, q: Math.round(74 + R() * 10), stage: 'mixed', theme: '', released: true, relDate: p.release, plays: 0, week: 0, peak: 0 });
   }
   S.chScore = { deadlines: 0, releases: 0, quality: 0, shows: 0, fans: 0, events: 0, penalties: 0 };
   S.projects = ch.projects.map(p => Object.assign({ status: 'open', producer: 'self', cut: 0, delay: 0 }, p, { songsN: p.songs + (p.vault || 0) }));
@@ -604,6 +607,7 @@ function checkDeadlines(out) {
   S.dl = S.dl || {};
   for (const d of deadlines()) {
     const st = S.dl[d.id];
+    const ex = d.ref && d.ref.extra && S.mode === 'legend', sc = (n, c) => ex ? (S.score += n, n) : scG(n, c);
     if (!st && d.done) { S.dl[d.id] = 'met'; const pts = sc(50, 'deadlines'); out.push({ toast: `✓ On time: ${d.label}  +${pts}`, good: true }); continue; }
     if (!st && !d.done && S.date > d.date) {
       S.dl[d.id] = 'late'; sc(-40, 'penalties'); const lost = fansPct(-4);
@@ -694,6 +698,7 @@ export function runDay() {
   }
   checkDeadlines(out);
   AW.daily(out);
+  EX.daily(out);
   S.history.push({ d: date, a });
   if (S.history.length > 400) S.history.shift();
   // advance
@@ -861,12 +866,16 @@ export function doRelease(p, how) { // how: 'full' | 'cut' | 'delay'
   }
   if (p.promoBoost) { units = Math.round(units * p.promoBoost); perf *= p.promoBoost; } // the promo push you chose
   { const gm = genreMult(p) * rolloutMult(p); units = Math.round(units * gm); perf *= gm; } // genre and rollout plan
+  if (p.type === 'deluxe') { units = Math.round(units * .3); const par = S.projects.find(x => x.id === p.parent); if (par) par.revive = D.add(S.date, 35); }
+  if (p.leakHit) { units = Math.round(units * p.leakHit); perf *= p.leakHit; }
+  let edNote = null; if (p.type !== 'single') { const e = EX.editionsAtRelease(p, units); perf *= e.units / Math.max(1, units); units = e.units; edNote = e.note && { toast: e.note, bad: e.bad }; }
   { const c = S.mode === 'rise' && CH.clashFor(p); if (c) { units = Math.round(units * (c.size > 4 ? .85 : .92)); news(`${p.title} goes head to head with ${c.artist}'s ${c.title}`); } }
   p.genre = projGenre(p); S.subgenre = p.genre; S.genre = genreParent(p.genre);
   if (p.quietDrop) S.hype = clamp(S.hype + 25, 0, 100);
   const rating = Math.round(clamp(avgQ + (R() - .5) * 10 - (how === 'cut' ? 6 : 0), 20, 99));
   p.firstWeek = units; p.rating = rating; p.perf = perf;
-  const ptsFW = sc(Math.round(160 * Math.min(perf, 2)), 'releases');
+  const scx = (n, c) => p.extra && S.mode === 'legend' ? (S.score += n, n) : sc(n, c); // extras you add in Legends don't change the chapter grade
+  const ptsFW = scx(Math.round(160 * Math.min(perf, 2)), 'releases');
   { // first-week breakdown: copies sold vs streams, by service
     const y = D.year(S.date), big = clamp(units / 3e6, 0, 1), sh = y < 2011 ? (y < 2008 ? 1 : .92) : y < 2016 ? .65 + .2 * big : .3 + .5 * big; // huge debuts lean on physical sales
     p.fwSold = Math.round(units * sh); p.fwStreams = Math.round(units * (1 - sh) * 1500); p.fwPlat = {}; if (p.fwStreams) splitStreams(p.fwStreams, y, p.fwPlat);
@@ -874,7 +883,7 @@ export function doRelease(p, how) { // how: 'full' | 'cut' | 'delay'
     schedulePremiere(lead, p.type === 'single' ? 1 : 2);
     (S.recaps = S.recaps || []).push({ date: D.add(S.date, 7), pid: p.id });
   }
-  const ptsQ = sc(Math.round(avgQ * 2), 'quality');
+  const ptsQ = scx(Math.round(avgQ * 2), 'quality');
   const money = units * (S.date < '2015' ? 6 : 3);
   S.money += money; S.totals.units += units;
   const f = addFans(units * (S.mode === 'legend' ? .6 : 1.2) * (rating / 75));
@@ -882,7 +891,7 @@ export function doRelease(p, how) { // how: 'full' | 'cut' | 'delay'
   const tier = rating >= 85 ? 'great' : rating >= 72 ? 'good' : rating >= 58 ? 'meh' : 'bad';
   news(`${p.title} debuts with ${fmtN(units)} first-week units. Critics: "${pick(CRITIC_LINES[tier])}"`);
   const era = startEra(p);
-  return { units, real: p.real, perf, rating, avgQ: Math.round(avgQ), ptsFW, ptsQ, money, fans: f, cut: p.cut, era, review: pick(CRITIC_LINES[tier]) };
+  return { units, real: p.real, perf, rating, avgQ: Math.round(avgQ), ptsFW, ptsQ, money, fans: f, cut: p.cut, era, review: pick(CRITIC_LINES[tier]), edNote };
 }
 
 // ---------- era outfits ----------
@@ -915,7 +924,7 @@ export function eraLook(p, base = S.look) {
 function pickHairCol(c, k) { const l = ['#1a1410', '#3a2618', '#7a3b1b', '#a06a3a', '#e8c46a', '#f0e0b0', '#e84a5f', '#7a5aff']; return k % 4 === 0 ? l[k % l.length] : c; }
 // On release: a Legend's first album of a chapter wears the chapter's real look; later ones get a fresh variant.
 function startEra(p) {
-  if (p.type === 'single') return null;
+  if (p.type === 'single' || p.type === 'deluxe') return null;
   S.wardrobe = S.wardrobe || [];
   let look;
   if (S.mode === 'legend') {
@@ -998,7 +1007,7 @@ export function forecast(p, plan = p.rollout) {
   let units;
   if (S.mode === 'legend' && p.real) units = p.real * (.45 + .55 * avgQ / 75) * (.7 + .3 * hype / 60) * (.6 + .4 * clamp(fans() / histFans(), .3, 2));
   else units = fans() * .035 * (avgQ / 70) * (.6 + hype / 100) * (p.type === 'single' ? .25 : 1);
-  units *= genreMult(p) * rolloutMult(p, plan) * (p.promoBoost || 1);
+  units *= genreMult(p) * rolloutMult(p, plan) * (p.promoBoost || 1) * (p.type === 'deluxe' ? .3 : 1) * (p.type !== 'single' ? EX.editionOf(p).mult : 1);
   const price = S.date < '2015' ? 6 : 3, revenue = units * price, firstYear = units * price * 2.2;
   const costs = { producer: Math.round(producerFor(p).cost * (S.mode === 'legend' ? 1 + (S.ch - 1) * .5 : 1)), rollout: rolloutCost(p, plan), promo: p.promo && PROMOS[p.promo].cost ? promoCost(p) : 0 };
   const cost = costs.producer + costs.rollout + costs.promo, spread = .3 - done * .18;
@@ -1184,7 +1193,7 @@ function weekly(out) {
     let decay = s.single ? Math.exp(-age / 14) + .08 : Math.exp(-age / 6) + .04;
     if (s.holiday) decay = hf ? Math.max(decay, .15 + hf * (s.single ? 1.1 : .5)) : decay * .2; // holiday songs return every season
     const base = fans() * (metric === 'sales' ? .05 : .9);
-    s.week = Math.round(base * Math.pow(s.q / 70, 2) * decay * (s.single ? 3 : 1) * (1 + S.hype / 80) / Math.max(4, recent * .35) * (.9 + R() * .2));
+    s.week = Math.round(base * Math.pow(s.q / 70, 2) * decay * (s.single ? 3 : 1) * (1 + S.hype / 80) / Math.max(4, recent * .35) * (.9 + R() * .2) * EX.songBoost(s));
     s.plays += s.week; total += s.week;
     songStats(s, metric, y, out);
   }
@@ -1196,6 +1205,7 @@ function weekly(out) {
   CH.chartWeek((metric === 'sales' ? (S.mode === 'rise' ? 1.5e6 : 2.5e5) : 3e7) * comp, out);
   for (const p of S.projects) if (p.status === 'open' && p.type !== 'single' && !p.clashW && p.release && D.diff(S.date, p.release) <= 56 && D.diff(S.date, p.release) > 3) { const c = CH.clashFor(p); if (c) { p.clashW = true; out.push({ clash: { p, c } }); } }
   AW.weekly(out);
+  EX.weekly(out);
   S.catalogPlays = total;
   const T = metric === 'sales' ? 6e5 : 3e8, paid = total <= T ? total : T + (total - T) * (metric === 'sales' ? .08 : .2); // huge catalogs: most of it is old songs at low rates
   const royalty = paid * (metric === 'sales' ? .9 : .004) * (S.mode === 'rise' ? (S.label ? .7 : S.ownLabel ? 1.25 : 1) : 1);
@@ -1475,7 +1485,7 @@ export function load(mode, lid) {
   if (all.unlocked) S.unlocked = Object.assign(S.unlocked || {}, all.unlocked);
   { const RN = { Pulse: 'Spotify', Wavelength: 'Apple Music', 'Harbor Radio': 'Pandora', 'Harbor Music': 'Pandora', Groove: 'Amazon Music', Reel: 'YouTube' }; // streaming services got their real names in 1.13
     const fix = o => { if (!o) return o; const n = {}; for (const [k, v] of Object.entries(o)) n[RN[k] || k] = (n[RN[k] || k] || 0) + v; return n; };
-    for (const x of S.songs || []) { if (x.plat) x.plat = fix(x.plat); if (x.vplat) x.vplat = fix(x.vplat); }
+    for (const x of S.songs || []) { if (x.q % 1) x.q = Math.round(x.q); if (x.plat) x.plat = fix(x.plat); if (x.vplat) x.vplat = fix(x.vplat); }
     for (const p of S.projects || []) if (p.fwPlat) p.fwPlat = fix(p.fwPlat); }
   for (const t of S.tours || []) { // tours saved before tour planning had steps
     t.venues = t.venues || {}; t.extras = t.extras || []; t.choreo = t.choreo || 0; t.costumes = t.costumes || 0;
