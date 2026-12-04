@@ -301,7 +301,7 @@ function pLive(body) {
   const tours = S.tours.filter(t => t.status !== 'done' && t.status !== 'cancelled').sort((a, b) => a.open < b.open ? -1 : 1);
   if (!tours.find(t => t.id === panelState.lt)) panelState.lt = tours[0] && tours[0].id;
   const t = tours.find(x => x.id === panelState.lt), head = t && t.kind !== 'opener';
-  const tab = tabs(t ? [['plan', 'Overview'], ...(head ? [['venues', 'Venues'], ['stage', 'Stage'], ['show', 'Choreo & crew']] : []), ['setlist', 'Setlist'], ['reh', 'Rehearsals'], ...(head ? [['open', 'Opener'], ['extra', 'Merch & guests']] : [])] : [['plan', 'Overview']], 'lv');
+  const tab = tabs(t ? [['plan', 'Overview'], ...(head ? [['venues', 'Venues'], ['stage', 'Stage'], ['show', 'Choreo & crew']] : []), ['setlist', 'Setlist'], ['reh', 'Rehearsals'], ...(head ? [['open', 'Opener'], ['tickets', 'Tickets'], ['extra', 'Merch & guests'], ['shows', 'Shows']] : [])] : [['plan', 'Overview']], 'lv');
   let h = '';
   if (tours.length > 1) h += `<div class="opts" style="margin-bottom:8px">${tours.map(x => `<button class="opt ltour${x === t ? ' on' : ''}" data-t="${x.id}">${esc(x.name)}<small>${G.D.fmt(x.open)}</small></button>`).join('')}</div>`;
   const money = v => G.fmtM(v);
@@ -321,6 +321,8 @@ function pLive(body) {
         ${step('setlist', 'Setlist', t.setlist.length >= r.needSet, `${t.setlist.length} songs · flow ${Math.round(fl.score * 100)}%`)}
         ${step('reh', 'Rehearsal schedule', t.rehDone + G.planRehearsals(t).length >= G.rehNeed(t), `${t.rehDone}/${G.rehNeed(t)} done · ${G.planRehearsals(t).length} on the calendar`)}
         ${head ? step('open', 'Opening act', t.opener !== undefined && t.opener !== null, t.opener >= 0 ? (G.openerOptions(t)[t.opener] || { name: 'No opener' }).name : t.opener === -1 ? 'No opener' : 'Not chosen') : ''}
+        ${head ? step('tickets', 'Ticket prices & VIP', true, `Seating map · base $${t.price}${app.TK.vipOf(t).k ? ' · ' + app.TK.VIP[app.TK.vipOf(t).k].name.toLowerCase() : ''}`) : ''}
+        ${head ? step('shows', 'Show by show', true, `${t.shows.filter(x => x.plan && !x.done).length} of ${t.shows.filter(x => !x.done).length} shows planned ahead`) : ''}
         ${head ? step('extra', 'Merch & guest stars', true, `${app.CR.MERCH[app.CR.merchOf(t)].name} · ${app.CR.GUESTS[t.guests || 0].name.toLowerCase()}`) : ''}</div>`;
       h += `<div class="card"><div class="kv"><span>Play each show yourself</span><button class="btn ghost small" id="lvPerf">${S.settings.perform !== false && !t.autoRest ? 'On' : 'Off'}</button></div><div class="muted small">Before every show you pick costume variants${G.surpriseSlots(t) ? ' and surprise songs' : ''}, then perform it or let it play out.</div></div>`;
       if (head) h += `<div class="card"><h3>Money</h3><div class="kv"><span>Production spent</span><b>${money(G.stageCostAll(t))}</b></div><div class="kv"><span>Ticket price</span><span><button class="btn ghost small st" data-k="price" data-d="-10">−</button> <b>$${t.price}</b> <button class="btn ghost small st" data-k="price" data-d="10">+</button></span></div>
@@ -366,6 +368,10 @@ function pLive(body) {
         <div class="row" style="gap:8px;margin-top:8px"><button class="btn small" id="rSched">Book rehearsal days</button>${sch.length ? '<button class="btn ghost small" id="rClear">Clear them</button>' : ''}</div></div>`;
     } else if (tab === 'extra') {
       h += app.U7.liveExtras(t);
+    } else if (tab === 'tickets') {
+      h += app.U9.ticketsTab(t, panelState);
+    } else if (tab === 'shows') {
+      h += app.U9.showsTab(t);
     } else if (tab === 'open') {
       const ops = G.openerOptions(t);
       h += `<div class="card"><div class="muted small">An opener brings their own fans, so more seats sell. They are paid every night.</div>
@@ -398,6 +404,8 @@ function pLive(body) {
   if ($('vAll')) $('vAll').onclick = () => { G.bookAllVenues(t); toast('Every city is booked.', 'good'); render(); };
   on('.opn', el => { t.opener = +el.dataset.i; });
   if (t && tab === 'extra') app.U7.wireLive(t);
+  if (t && tab === 'tickets') app.U9.wireTickets(t, panelState);
+  if (t && tab === 'shows') app.U9.wireShows(t);
   if (tab === 'plan') app.U7.wireFinished();
   if ($('lvPerf')) $('lvPerf').onclick = () => { const onNow = S.settings.perform !== false && !t.autoRest; if (onNow) S.settings.perform = false; else { S.settings.perform = true; t.autoRest = false; } render(); };
   on('.mv', el => G.moveSong(t, el.dataset.s, +el.dataset.d));

@@ -15,10 +15,12 @@ import * as FB from './fanbase.js';
 import * as CR from './crew.js';
 import * as U7 from './ui7.js';
 import * as U8 from './ui8.js';
+import * as U9 from './ui9.js';
+import * as TK from './tickets.js';
 import * as BZ from './business.js';
 import * as SFX from './sfx.js';
 
-const app = window.app = { G, UI, U2, U3, U4, U5, U6, U7, U8, CH, EX, FB, CR, BZ, busy: false, stopReq: false };
+const app = window.app = { G, UI, U2, U3, U4, U5, U6, U7, U8, U9, TK, CH, EX, FB, CR, BZ, busy: false, stopReq: false };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 function boot() {
@@ -34,7 +36,7 @@ function boot() {
   addEventListener('pointermove', e => { if (lx === null) return; stage.dragV = (e.clientX - lx) * .008; lx = e.clientX; });
   addEventListener('pointerup', () => { lx = null; stage.dragging = false; });
   addEventListener('resize', () => stage.setFrame(stage.frameMode || 'side'));
-  UI.init(app); U2.init(app); U3.init(app); U4.init(app); U5.init(app); U6.init(app); U7.init(app); U8.init(app);
+  UI.init(app); U2.init(app); U3.init(app); U4.init(app); U5.init(app); U6.init(app); U7.init(app); U8.init(app); U9.init(app);
   setTimeout(() => { const l = document.getElementById('loading'); l.style.opacity = 0; setTimeout(() => l.remove(), 600); window.__ready = true; }, 400);
   U2.titleScreen();
   U2.versionOnBoot();

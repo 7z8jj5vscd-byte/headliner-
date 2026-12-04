@@ -56,6 +56,7 @@ const SAY = {
   feature: [n => `${n} on the track was NOT on my bingo card`, n => `the ${n} verse is everything`],
   back: [n => `${n} IS BACK`, n => `the ${n} comeback we deserve`, n => `${n} took a break and came back glowing`],
   product: [t => `just got ${t} and I'm obsessed`, t => `${t} sold out in an hour??`, t => `${t} is actually good, not just merch`],
+  prices: [c => `$400 for the ${c} upper deck?? no thanks`, c => `ticket prices for ${c} are getting out of hand`],
   quiet: [() => 'it\'s been so quiet... new music soon please', () => 'refreshing for news every hour'],
 };
 export function react(kind, x, n = 2) {

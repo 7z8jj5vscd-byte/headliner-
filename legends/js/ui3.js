@@ -13,35 +13,7 @@ const song = id => G.state().songs.find(s => s.id === id);
 
 // ---------- before the show ----------
 // Returns 'perform' or 'sim'. The choices are stored with G.planTonight.
-export function preShow(t, sh) {
-  return new Promise(done => {
-    const S = G.state(), acts = G.showActs(t), slots = G.surpriseSlots(t), pool = G.surprisePool(t).slice(0, 18);
-    const played = new Set(t.played || []), seen = new Set(t.varSeen || []);
-    const tn = G.planTonight(t, sh); // the manager's suggestion; you can change it
-    const n = t.shows.indexOf(sh) + 1, ven = (t.venues || {})[sh.city], cap = ven ? ven.cap : t.cap;
-    const demand = t.kind === 'opener' ? cap * .85 : Math.min(cap, G.cityDemand(t, sh.city));
-    const draw = () => {
-      const m = $('modal') || el('<div id="modal"><div class="box"></div></div>');
-      m.querySelector('.box').innerHTML = `<div class="muted small">Tonight · show ${n} of ${t.shows.length} · ${esc(t.name)}</div>
-        <h2>${esc(ven ? ven.name : sh.city)}</h2>
-        <div class="muted small">${esc(sh.city)} · about ${G.fmtN(demand)} of ${G.fmtN(cap)} tickets sold</div>
-        ${acts.length ? `<div class="lbl">Costumes${acts[0].real ? ' · from the real tour' : ''}</div>
-        ${acts.map((a, i) => `<div class="pact"><b>${i + 1}. ${esc(a.name)}</b><div class="opts">${a.variants.map((v, k) => `<button class="opt pvar${tn.vars[i] === k ? ' on' : ''}" data-a="${i}" data-k="${k}"><i class="sw2" style="background:${v.look.topCol}"></i>${esc(v.name)}${seen.has(i + ':' + k) ? '' : ' <span class="pill gold">new</span>'}</button>`).join('')}</div></div>`).join('')}` : ''}
-        ${slots ? `<div class="lbl">Surprise songs · pick ${slots}</div><div class="muted small" style="margin-bottom:6px">Fans go wild for a song you haven't played on this tour yet.</div>
-        <div class="opts">${pool.length ? pool.map(s => `<button class="opt psur${tn.surprise.includes(s.id) ? ' on' : ''}" data-s="${s.id}">${tn.surprise.indexOf(s.id) >= 0 ? (tn.surprise.indexOf(s.id) ? '🎹 ' : '🎸 ') : ''}${esc(s.title)}${played.has(s.id) ? ' <small>played</small>' : ' <span class="pill gold">★</span>'}</button>`).join('') : '<span class="muted small">Every song you have is already in the setlist.</span>'}</div>` : ''}
-        <div class="choices" style="display:flex;flex-direction:column;gap:8px;margin-top:16px">
-          <button class="btn" id="psGo">🎤 Perform the show</button>
-          <button class="btn ghost" id="psSim">Simulate tonight</button>
-          <button class="btn ghost small" id="psAuto">Simulate the rest of this tour</button></div>`;
-      m.querySelectorAll('.pvar').forEach(b => b.onclick = () => { tn.vars[+b.dataset.a] = +b.dataset.k; draw(); });
-      m.querySelectorAll('.psur').forEach(b => b.onclick = () => { const id = b.dataset.s, i = tn.surprise.indexOf(id); if (i >= 0) tn.surprise.splice(i, 1); else { if (tn.surprise.length >= slots) tn.surprise.shift(); tn.surprise.push(id); } draw(); });
-      $('psGo').onclick = () => { m.remove(); done('perform'); };
-      $('psSim').onclick = () => { m.remove(); done('sim'); };
-      $('psAuto').onclick = () => { t.autoRest = true; m.remove(); toast('The rest of the tour will play out on its own. Turn shows back on in Live.'); done('sim'); };
-    };
-    draw();
-  });
-}
+export function preShow(t, sh) { return app.U9.planner(t, sh, 'night'); }
 
 // ---------- the show ----------
 const SHOTS = [
@@ -52,7 +24,7 @@ const SHOTS = [
   { yaw: -.8, h: 1.6, dist: 5.5 },
 ];
 function program(t, tn) {
-  const acts = G.showActs(t), set = t.setlist.map(song).filter(Boolean), out = [];
+  const acts = G.showActs(t), set = (tn.set && tn.set.length ? tn.set : t.setlist).map(song).filter(Boolean), out = [];
   const per = Math.max(1, Math.ceil(set.length / acts.length)), sur = tn.surprise.map(song).filter(Boolean);
   acts.forEach((a, i) => {
     const v = a.variants[tn.vars[i] || 0] || a.variants[0];

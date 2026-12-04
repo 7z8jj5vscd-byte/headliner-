@@ -7,6 +7,7 @@ import * as EX from './extras.js';
 import * as FB from './fanbase.js';
 import * as CR from './crew.js';
 import * as BZ from './business.js';
+import * as TK from './tickets.js';
 import { ACTS, FESTIVALS, AWARD_SHOWS, BRANDS, FILMS, TV_SHOWS, FAN_LINES, CRITIC_LINES, apps, platforms, HIST_GENRE, genreTrend, genreParent, genresIn, genreName } from './world.js';
 
 // The active Legend. CHAPTERS is a live binding, so importers always see the current artist's chapters.
@@ -538,16 +539,19 @@ function autoTonight(t, sh) {
   const sur = []; while (sur.length < surpriseSlots(t) && from.length) sur.push(from.splice(R() * Math.min(from.length, 12) | 0, 1)[0].id);
   return { date: sh.date, vars: acts.map(a => R() * a.variants.length | 0), surprise: sur, perf: null };
 }
-export function planTonight(t, sh, o) { t.tonight = Object.assign(autoTonight(t, sh), o || {}, { date: sh.date }); return t.tonight; }
+// Tonight's plan: the manager's pick, then anything you planned ahead for this date (Live → Shows), then today's changes.
+export function planTonight(t, sh, o) { t.tonight = Object.assign(autoTonight(t, sh), sh.plan ? JSON.parse(JSON.stringify(sh.plan)) : {}, o || {}, { date: sh.date }); return t.tonight; }
+function tonightFor(t, sh) { return t.tonight && t.tonight.date === sh.date ? t.tonight : planTonight(t, sh); }
+export const baseTierOf = t => baseTier(t);
 // How the night's choices land: new surprise songs and costume variants the fans haven't seen yet.
 function applyTonight(t, sh, rating) {
-  const tn = t.tonight && t.tonight.date === sh.date ? t.tonight : autoTonight(t, sh);
+  const tn = tonightFor(t, sh);
   t.played = t.played || []; t.varSeen = t.varSeen || [];
   let bonus = 0; const news = [];
   for (const id of tn.surprise) { if (!t.played.includes(id)) { bonus += 1.5; t.played.push(id); const s = S.songs.find(x => x.id === id); if (s) news.push(s.title); } else bonus -= .5; }
   tn.vars.forEach((v, i) => { const k = i + ':' + v; if (!t.varSeen.includes(k)) { t.varSeen.push(k); if (sh !== t.shows[0]) bonus += .7; } });
   let r = tn.perf != null ? rating * .5 + tn.perf * .5 : rating;
-  sh.surprise = tn.surprise.slice(); sh.vars = tn.vars.slice(); sh.performed = tn.perf != null;
+  sh.surprise = tn.surprise.slice(); sh.vars = tn.vars.slice(); sh.performed = tn.perf != null; delete sh.plan;
   t.tonight = null;
   return { rating: Math.round(clamp(r + bonus, 15, 100)), firsts: news, performed: tn.perf != null, perf: tn.perf };
 }
@@ -790,27 +794,28 @@ function doFixed(info, out) {
       if (t.kind !== 'opener' && (t.opener === undefined || t.opener === null)) t.opener = -1;
       if (t.kind === 'opener' && !t.setlist.length) autoTour(t);
     }
-    const r = tourReady(t);
-    const setQ = t.setlist.length ? t.setlist.reduce((a, sid) => a + songQ(S.songs.find(s => s.id === sid) || { q: 50, qw: 50 }), 0) / t.setlist.length : 40;
+    const r = tourReady(t), tn0 = tonightFor(t, sh), setIds = tn0.set && tn0.set.length ? tn0.set : t.setlist;
+    const setQ = setIds.length ? setIds.reduce((a, sid) => a + songQ(S.songs.find(s => s.id === sid) || { q: 50, qw: 50 }), 0) / setIds.length : 40;
     const stageQ = t.kind === 'opener' ? 10 : STAGES[t.stage].q;
     const rating0 = Math.round(clamp(r.overall * 45 + S.skills.stage * .25 + setQ * .2 + stageQ * .5 + prodQ(t) * .35 + (S.energy - 50) * .1 + (R() - .5) * 10, 15, 100));
-    const ven0 = t.venues[sh.city], cx = CR.showNight(t, sh, Math.round((ven0 ? ven0.cap : t.cap) * (t.kind === 'opener' ? .85 : clamp(cityDemand(t, sh.city) / (ven0 ? ven0.cap : t.cap), .25, 1))));
-    const night = applyTonight(t, sh, Math.round(clamp(rating0 + cx.rating, 15, 100))); const rating = night.rating;
     const ven = t.venues[sh.city], cap = ven ? ven.cap : t.cap, op = t.opener >= 0 && openerOptions(t)[t.opener];
-    const fill = t.kind === 'opener' ? .85 : clamp(cityDemand(t, sh.city) / cap, .25, 1);
-    const att = Math.round(cap * fill);
+    const tk = t.kind === 'opener' ? null : TK.sell(t, ven ? ven.tier : baseTier(t), cap, cityDemand(t, sh.city)); // tickets by section, plus VIP
+    const att = tk ? tk.att : Math.round(cap * .85);
+    const cx = CR.showNight(t, sh, att, tn0.guest);
+    const night = applyTonight(t, sh, Math.round(clamp(rating0 + cx.rating, 15, 100))); const rating = night.rating;
     let money;
     if (t.kind === 'opener') money = 2500 + fans() * .002;
-    else money = att * t.price * .46 - cap * t.price * .06 * (ven && ven.rush ? 1.25 : 1) - crewCost(t, cap) - (op ? op.fee : 0);
+    else money = tk.gross * .46 + tk.vip.net - cap * t.price * .06 * (ven && ven.rush ? 1.25 : 1) - crewCost(t, cap) - (op ? op.fee : 0);
+    if (tk) { TK.afterShow(t, tk, sh); sh.vip = tk.vip.sold || undefined; }
     sh.venue = ven ? ven.name : '';
     if (op && op.lab) BZ.openerNight(op.lab, att);
     money = (money > 0 ? money * CR.showMoneyMult() : money) + cx.money; if (cx.guest) sh.guest = cx.guest;
     S.money += money; t.revenue += money; t.ratingSum += rating; sh.done = true; sh.rating = rating; sh.att = att;
     S.energy = clamp(S.energy - 22, 0, 100); S.skills.stage = Math.min(100, S.skills.stage + .25); S.totals.shows++;
-    const f = addFans(att * (t.kind === 'opener' ? .015 : .03) * (rating / 70));
+    const f = addFans(att * (t.kind === 'opener' ? .015 : .03) * (rating / 70) * (tk ? TK.priceMood(tk.avgR) : 1));
     S.hype = clamp(S.hype + .8, 0, 100); FB.event('show', rating / 80); if (R() < .25) FB.react('show', sh.city, 1);
     if (night.firsts.length) addFans(att * .004 * night.firsts.length);
-    out.push({ show: { tour: t, sh, city: sh.city, venue: sh.venue, rating, att, cap, money, fans: f, firsts: night.firsts, performed: night.performed, perf: night.perf, guest: cx.guest, merch: cx.merch } });
+    out.push({ show: { tour: t, sh, city: sh.city, venue: sh.venue, rating, att, cap, money, fans: f, firsts: night.firsts, performed: night.performed, perf: night.perf, guest: cx.guest, merch: cx.merch, vip: tk && tk.vip.sold, gross: tk && Math.round(tk.gross) } });
     if (t.shows.every(x => x.done) && t.farewell) out.push({ farewellDone: true });
     if (t.shows.every(x => x.done)) { t.status = 'done'; const avg = Math.round(t.ratingSum / t.shows.length); const pts = sc(Math.round(avg * 1.6), 'shows'); out.push({ toast: `${t.name} is over. ${t.shows.length} shows, ${avg}% average rating. +${pts}`, good: true }); news(`${S.name} wraps ${t.name} after ${t.shows.length} shows`); }
   } else if (info.act === 'side') {

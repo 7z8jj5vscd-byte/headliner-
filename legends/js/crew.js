@@ -131,7 +131,7 @@ export const MERCH = [
   { name: 'No merch', per: 0, setup: 0, desc: 'Just the music.' },
   { name: 'T-shirts and posters', per: .08, setup: 0, desc: 'The basics at every show.' },
   { name: 'Full merch booth', per: .15, setup: .4, desc: 'Hoodies, tour books and city-exclusive shirts.' },
-  { name: 'Booth + VIP packages', per: .24, setup: 1.2, desc: 'Meet and greets, early entry, signed items. Superfans love it.' },
+  { name: 'Booth + exclusive bundles', per: .24, setup: 1.2, desc: 'Signed items, city-only drops and bundles. Superfans love it.' },
 ];
 export const merchOf = t => t.merch == null ? 1 : t.merch;
 export const merchSetup = (t, k) => Math.round(MERCH[k].setup * t.cap * t.price * .5);
@@ -150,14 +150,15 @@ function guestFor() {
   return ar.length ? pick(ar) : null;
 }
 // Called on every headline show night: extra rating and money from the team, merch and guests.
-export function showNight(t, sh, att) {
+export function showNight(t, sh, att, pickG) { // pickG: a guest you chose for tonight, 'none', or undefined (leave it to chance)
   const res = { rating: showBonus() + burnShow(), money: 0, guest: null, merch: 0 };
   if (t.kind === 'opener') return res;
   const m = MERCH[merchOf(t)];
   res.merch = Math.round(att * t.price * m.per * .55);
   if (merchOf(t) === 3 && R() < .3) FB.event('show', .5);
+  if (pickG && pickG !== 'none') { res.guest = pickG.n; res.rating += pickG.boost || 6; res.money -= pickG.fee || 0; G._x.addFans(att * (.006 + .003 * (pickG.pop || 1))); G.news(`${pickG.n} joins ${S().name} on stage in ${sh.city}`); res.money += res.merch; return res; }
   const g = GUESTS[t.guests || 0];
-  if (g.p && R() < g.p) { const a = guestFor(); if (a) { res.guest = a.n; res.rating += 6; res.money -= Math.round(a.pop * 4000 * Math.sqrt(Math.max(1, G.fans() / 1e6))); G._x.addFans(att * .01); if (R() < .3) G.news(`${a.n} joins ${S().name} on stage in ${sh.city}`); } }
+  if (pickG !== 'none' && g.p && R() < g.p) { const a = guestFor(); if (a) { res.guest = a.n; res.rating += 6; res.money -= Math.round(a.pop * 4000 * Math.sqrt(Math.max(1, G.fans() / 1e6))); G._x.addFans(att * .01); if (R() < .3) G.news(`${a.n} joins ${S().name} on stage in ${sh.city}`); } }
   res.money += res.merch;
   return res;
 }
