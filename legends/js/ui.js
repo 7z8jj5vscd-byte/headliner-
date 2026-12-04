@@ -300,7 +300,7 @@ function pLive(body) {
   const tours = S.tours.filter(t => t.status !== 'done' && t.status !== 'cancelled').sort((a, b) => a.open < b.open ? -1 : 1);
   if (!tours.find(t => t.id === panelState.lt)) panelState.lt = tours[0] && tours[0].id;
   const t = tours.find(x => x.id === panelState.lt), head = t && t.kind !== 'opener';
-  const tab = tabs(t ? [['plan', 'Overview'], ...(head ? [['venues', 'Venues'], ['stage', 'Stage'], ['show', 'Choreo & crew']] : []), ['setlist', 'Setlist'], ['reh', 'Rehearsals'], ...(head ? [['open', 'Opener']] : [])] : [['plan', 'Overview']], 'lv');
+  const tab = tabs(t ? [['plan', 'Overview'], ...(head ? [['venues', 'Venues'], ['stage', 'Stage'], ['show', 'Choreo & crew']] : []), ['setlist', 'Setlist'], ['reh', 'Rehearsals'], ...(head ? [['open', 'Opener'], ['extra', 'Merch & guests']] : [])] : [['plan', 'Overview']], 'lv');
   let h = '';
   if (tours.length > 1) h += `<div class="opts" style="margin-bottom:8px">${tours.map(x => `<button class="opt ltour${x === t ? ' on' : ''}" data-t="${x.id}">${esc(x.name)}<small>${G.D.fmt(x.open)}</small></button>`).join('')}</div>`;
   const money = v => G.fmtM(v);
@@ -319,7 +319,8 @@ function pLive(body) {
         ${head ? step('show', 'Choreography, band & costumes', t.band >= 6, `${G.CHOREO[t.choreo].name} · band of ${t.band} · ${t.dancers} dancers · ${t.costumes} costume changes`) : ''}
         ${step('setlist', 'Setlist', t.setlist.length >= r.needSet, `${t.setlist.length} songs · flow ${Math.round(fl.score * 100)}%`)}
         ${step('reh', 'Rehearsal schedule', t.rehDone + G.planRehearsals(t).length >= G.rehNeed(t), `${t.rehDone}/${G.rehNeed(t)} done · ${G.planRehearsals(t).length} on the calendar`)}
-        ${head ? step('open', 'Opening act', t.opener !== undefined && t.opener !== null, t.opener >= 0 ? G.openerOptions(t)[t.opener].name : t.opener === -1 ? 'No opener' : 'Not chosen') : ''}</div>`;
+        ${head ? step('open', 'Opening act', t.opener !== undefined && t.opener !== null, t.opener >= 0 ? G.openerOptions(t)[t.opener].name : t.opener === -1 ? 'No opener' : 'Not chosen') : ''}
+        ${head ? step('extra', 'Merch & guest stars', true, `${app.CR.MERCH[app.CR.merchOf(t)].name} · ${app.CR.GUESTS[t.guests || 0].name.toLowerCase()}`) : ''}</div>`;
       h += `<div class="card"><div class="kv"><span>Play each show yourself</span><button class="btn ghost small" id="lvPerf">${S.settings.perform !== false && !t.autoRest ? 'On' : 'Off'}</button></div><div class="muted small">Before every show you pick costume variants${G.surpriseSlots(t) ? ' and surprise songs' : ''}, then perform it or let it play out.</div></div>`;
       if (head) h += `<div class="card"><h3>Money</h3><div class="kv"><span>Production spent</span><b>${money(G.stageCostAll(t))}</b></div><div class="kv"><span>Ticket price</span><span><button class="btn ghost small st" data-k="price" data-d="-10">−</button> <b>$${t.price}</b> <button class="btn ghost small st" data-k="price" data-d="10">+</button></span></div>
         ${t.revenue ? `<div class="kv"><span>Earned so far</span><b>${money(t.revenue)}</b></div>` : ''}</div>`;
@@ -362,6 +363,8 @@ function pLive(body) {
         ${sch.length ? `<div class="small">${sch.slice(0, 40).map(d => G.D.fmt(d)).join(' · ')}</div>` : '<div class="muted small">No rehearsal days planned yet.</div>'}
         ${t.rehDone + sch.length < need ? `<div class="small" style="color:var(--warn);margin-top:6px">${need - t.rehDone - sch.length} more days needed before ${G.D.fmt(t.open)}.</div>` : '<div class="small" style="color:var(--good);margin-top:6px">Enough days are booked.</div>'}
         <div class="row" style="gap:8px;margin-top:8px"><button class="btn small" id="rSched">Book rehearsal days</button>${sch.length ? '<button class="btn ghost small" id="rClear">Clear them</button>' : ''}</div></div>`;
+    } else if (tab === 'extra') {
+      h += app.U7.liveExtras(t);
     } else if (tab === 'open') {
       const ops = G.openerOptions(t);
       h += `<div class="card"><div class="muted small">An opener brings their own fans, so more seats sell. They are paid every night.</div>
@@ -371,7 +374,7 @@ function pLive(body) {
   }
   if (tab === 'plan') {
     const past = S.tours.filter(x => x.status === 'done');
-    if (past.length) h += `<div class="card"><h3>Finished tours</h3>${past.map(x => `<div class="kv"><span>${esc(x.name)}</span><b>${Math.round(x.ratingSum / x.shows.length)}% · ${money(x.revenue)}</b></div>`).join('')}</div>`;
+    if (past.length) h += app.U7.finished(past.slice(-6));
     if (S.mode === 'rise') {
       const lv = G.fans() > 5e6 ? 'stadium' : G.fans() > 4e5 ? 'arena' : G.fans() > 3e4 ? 'theater' : 'club';
       h += `<div class="card"><h3>Book a tour</h3><div class="muted small">With ${G.fmtN(G.fans())} fans you can fill ${lv}s. After booking, plan venues, stage, setlist and rehearsals here.</div>
@@ -393,6 +396,8 @@ function pLive(body) {
   on('.ven', el => G.bookVenue(t, el.dataset.c, +el.dataset.v));
   if ($('vAll')) $('vAll').onclick = () => { G.bookAllVenues(t); toast('Every city is booked.', 'good'); render(); };
   on('.opn', el => { t.opener = +el.dataset.i; });
+  if (t && tab === 'extra') app.U7.wireLive(t);
+  if (tab === 'plan') app.U7.wireFinished();
   if ($('lvPerf')) $('lvPerf').onclick = () => { const onNow = S.settings.perform !== false && !t.autoRest; if (onNow) S.settings.perform = false; else { S.settings.perform = true; t.autoRest = false; } render(); };
   on('.mv', el => G.moveSong(t, el.dataset.s, +el.dataset.d));
   on('.sl', el => { const id = el.dataset.s; const i = t.setlist.indexOf(id); if (i >= 0) t.setlist.splice(i, 1); else if (t.setlist.length < 26) t.setlist.push(id); });
@@ -482,7 +487,8 @@ function pCareer(body) {
 function pYou(body) {
   const S = G.state(), L = S.look;
   $('pTitle').textContent = S.name;
-  const tab = tabs([['skills', 'Skills'], ['look', 'Look'], ['set', 'Settings']], 'yt');
+  const tab = tabs([['skills', 'Skills'], ['team', 'Team'], ['look', 'Look'], ['set', 'Settings']], 'yt');
+  if (tab === 'team') return app.U7.team(body);
   let h = '';
   if (tab === 'skills') {
     h += `<div class="card">${[['write', 'Songwriting'], ['vocal', 'Vocals'], ['guitar', 'Guitar'], ['stage', 'Stage presence'], ['media', 'Media'], ['produce', 'Production']].map(([k, n]) => `<div class="row sb"><span>${n}</span><b>${Math.round(S.skills[k])}</b></div><div class="prog"><i style="width:${S.skills[k]}%"></i></div>`).join('')}</div>

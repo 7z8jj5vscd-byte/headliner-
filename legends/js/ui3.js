@@ -164,6 +164,7 @@ export function showResult(b) {
     const m = el(`<div id="modal"><div class="box"><div class="muted small">${esc(b.tour.name)}</div><h2>${esc(b.venue || b.city)}</h2>
       <div class="stats3"><div><b>${b.rating}%</b><small>show rating</small></div><div><b>${G.fmtN(b.att)}</b><small>of ${G.fmtN(b.cap)} seats</small></div><div><b>${G.fmtM(b.money)}</b><small>tonight</small></div></div>
       <div class="kv"><span>Your performance</span><b>${b.perf}%</b></div><div class="kv"><span>New fans</span><b>+${G.fmtN(b.fans)}</b></div>
+      ${b.guest ? `<div class="kv"><span>Special guest</span><b>⭐ ${esc(b.guest)}</b></div>` : ''}${b.merch ? `<div class="kv"><span>Merch sold</span><b>${G.fmtM(b.merch)}</b></div>` : ''}
       ${b.firsts.length ? `<div class="kv"><span>First time on this tour</span><b>${b.firsts.map(esc).join(', ')}</b></div>` : ''}
       <button class="btn" style="width:100%;margin-top:14px" id="srOk">Continue</button></div></div>`);
     $('srOk').onclick = () => { m.remove(); done(); };

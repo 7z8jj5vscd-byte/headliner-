@@ -35,6 +35,7 @@ export function event(kind, k = 1) {
   if (kind === 'cashGrab') move('s', 'd', .03 * k);
   if (kind === 'egg') move('d', 's', .02 * k);
   if (kind === 'award') move('c', 'd', .01 * k);
+  if (kind === 'hiatus') { move('d', 'c', .006 * k); move('s', 'd', .002 * k); }
   if (kind === 'meetup' || kind === 'show') move('d', 's', .003 * k);
 }
 
@@ -53,6 +54,7 @@ const SAY = {
   editions: [t => `how many versions of ${t} do I need to buy`, t => `got the signed CD of ${t}!!`, t => `the ${t} variants are a lot`],
   egg: [x => `wait. ${x}`, x => `${x} — I KNEW it`, x => `the clue was there the whole time: ${x}`],
   feature: [n => `${n} on the track was NOT on my bingo card`, n => `the ${n} verse is everything`],
+  back: [n => `${n} IS BACK`, n => `the ${n} comeback we deserve`, n => `${n} took a break and came back glowing`],
   quiet: [() => 'it\'s been so quiet... new music soon please', () => 'refreshing for news every hour'],
 };
 export function react(kind, x, n = 2) {

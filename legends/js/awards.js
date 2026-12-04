@@ -2,6 +2,7 @@
 // chart runs, videos, tours and fame. Each show runs in the years it really existed.
 // Go to the show (red carpet, maybe a performance) or watch from home and get the results.
 import * as G from './game.js';
+import * as CR from './crew.js';
 import * as CH from './charts.js';
 import * as FB from './fanbase.js';
 
@@ -160,7 +161,7 @@ export function carpetLook(id) {
 export function resolve(key, o = {}) {
   const st = store(), c = st.cur[key], s = S(); if (!c || c.res) return c && c.res;
   const out = { carpet: null, perf: null, wins: [], looks: o.look };
-  if (o.look) { const L = LOOKS.find(x => x.id === o.look) || LOOKS[0], r = R(); out.carpet = r < L.best ? 'best' : r > 1 - L.worst ? 'worst' : 'fine'; s.hype = clamp(s.hype + (out.carpet === 'best' ? L.hype : out.carpet === 'worst' ? -3 : 1), 0, 100); if (out.carpet !== 'fine') G.news(`${s.name} lands on the ${c.short} ${out.carpet}-dressed lists`); }
+  if (o.look) { const L = LOOKS.find(x => x.id === o.look) || LOOKS[0], r = R(); out.carpet = r < L.best + CR.carpetBonus() ? 'best' : r > 1 - L.worst ? 'worst' : 'fine'; s.hype = clamp(s.hype + (out.carpet === 'best' ? L.hype : out.carpet === 'worst' ? -3 : 1), 0, 100); if (out.carpet !== 'fine') G.news(`${s.name} lands on the ${c.short} ${out.carpet}-dressed lists`); }
   if (o.perf != null) { const r = Math.round(clamp(s.skills.stage * .45 + o.perf * 45 + (R() - .5) * 12, 20, 100)); out.perf = r; s.hype = clamp(s.hype + r / 8, 0, 100); out.perfFans = G._x.swingFans((r - 55) / 2500); if (r >= 85) G.news(`${s.name}'s ${c.short} performance is the moment of the night`); }
   for (const n of c.noms) {
     const won = R() < n.p + (o.perf != null ? .03 : 0);

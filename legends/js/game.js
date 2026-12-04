@@ -5,6 +5,7 @@ import * as CH from './charts.js';
 import * as AW from './awards.js';
 import * as EX from './extras.js';
 import * as FB from './fanbase.js';
+import * as CR from './crew.js';
 import { ACTS, FESTIVALS, AWARD_SHOWS, BRANDS, FILMS, TV_SHOWS, FAN_LINES, CRITIC_LINES, apps, platforms, HIST_GENRE, genreTrend, genreParent, genresIn, genreName } from './world.js';
 
 // The active Legend. CHAPTERS is a live binding, so importers always see the current artist's chapters.
@@ -228,7 +229,7 @@ export function newLegend(n = 1, carry, lid) {
   S = blankState(prev ? {
     money: prev.money, fanMult: prev.fanMult, followers: prev.followers, score: prev.score, skills: prev.skills,
     songs: prev.songs.filter(s => s.released), trophies: prev.trophies, unlocked: prev.unlocked, history: prev.history, totals: prev.totals,
-    settings: prev.settings, flags: prev.flags, rv: prev.rv, cs: prev.cs, aw: prev.aw, posts: prev.posts.slice(0, 40), mail: prev.mail.filter(m => !m.done).slice(0, 10),
+    settings: prev.settings, flags: prev.flags, rv: prev.rv, cs: prev.cs, aw: prev.aw, team: prev.team, burn: prev.burn, seg: prev.seg, posts: prev.posts.slice(0, 40), mail: prev.mail.filter(m => !m.done).slice(0, 10),
   } : {});
   S.mode = 'legend'; S.legend = LEG.id; S.ch = n; S.date = ch.start; S.name = LEG.name; S.genre = LEG.genre(n);
   S.look = Object.assign({}, LEG.looks[n]);
@@ -307,7 +308,7 @@ export function availableCowriters() {
   if (S.mode === 'rise') return [LEGENDS.taylor.cowriters[0], { id: 'session', name: 'A session writer', q: 4, speed: 1.3 }, { id: 'producer', name: 'Your producer', q: 6, speed: 1.15 }];
   return cowriters().filter(c => S.ch >= c.from && (!c.to || S.ch <= c.to));
 }
-function eFactor() { return S.energy < 20 ? .55 : S.energy < 40 ? .8 : 1; }
+function eFactor() { return (S.energy < 20 ? .55 : S.energy < 40 ? .8 : 1) * CR.workFactor(); }
 
 // Song writing completion is finished in the UI (title, theme, angle, structure, co-writer)
 export function finishWriting(song, o) {
@@ -640,7 +641,7 @@ function backlog() {
 }
 function suggest(d, i) {
   if (S.energy < 35 && i % 3 === 2) return 'rest';
-  if (i === 6) return 'rest';
+  if (i === 6 || (i === 5 && CR.burn() >= 55) || (i === 2 && CR.burn() >= 80)) return 'rest'; // worn down: an extra day or two off
   const t = nextTour();
   if (t && D.diff(d, t.open) > 0 && t.rehDone < rehNeed(t)) { const left = rehNeed(t) - t.rehDone, days = D.diff(d, t.open); if (days <= left * 2.2 + 7 && (i % 2 === 0 || days <= left * 1.3 + 3)) return 'rehearse'; }
   const dl = deadlines().filter(x => !x.done && x.days >= -30);
@@ -658,6 +659,7 @@ function suggest(d, i) {
 export function dayInfo(date = S.date) {
   const f = fixedFor(date);
   if (f) return Object.assign({ fixed: true }, f);
+  if (CR.onHiatus(date)) return { act: 'rest', label: 'On a break', fixed: false, hiatus: true };
   const a = planned(date) || 'rest';
   return { act: a, label: (ACTS[a] || ACTS.rest).name, fixed: false };
 }
@@ -697,6 +699,7 @@ export function runDay() {
     if (m.status === 'shooting' && D.diff(m.shoot, date) >= m.days - 1) { m.status = 'wrapped'; S.money += m.pay; out.push({ toast: `That's a wrap on ${m.title}. +${fmtM(m.pay)}`, good: true }); }
     if (m.status === 'wrapped' && date >= m.release) { m.status = 'out'; const f = addFans(fans() * .03 + 5000); out.push({ toast: `${m.title} is in theaters. +${fmtN(f)} fans`, good: true }); news(`${m.title} opens in theaters, with ${S.name} in the cast`); }
   }
+  CR.daily(a, out); CR.txDaily(out);
   checkDeadlines(out);
   AW.daily(out);
   EX.daily(out);
@@ -740,7 +743,7 @@ function doAct(a, out) {
     const p = S.projects.find(x => x.id === s.pid), pr = producerFor(p);
     s.m = Math.min(100, s.m + mixRate(p) * ef * (.85 + R() * .3) * (s.rr ? 1.6 : (p.fast || p.surprise) ? Math.max(1.5, (p.fast || 1) * .9) : 1));
     out.push({ caption: `Mixing "${s.title}" with ${pr.id === 'self' ? 'the house engineer' : pr.name} · ${Math.round(s.m)}%` });
-    if (s.m >= 100) { s.qm = Math.round(clamp(S.skills.produce * .45 + pr.q * 2 + 35 + R() * 10, 10, 100)); finalQ(s); s.stage = 'mixed'; S.skills.produce += .3; out.push({ toast: `"${s.title}" is mixed. Quality ${s.q}`, good: s.q >= 70 }); }
+    if (s.m >= 100) { s.qm = Math.round(clamp(S.skills.produce * .45 + pr.q * 2 + 35 + R() * 10 + CR.mixBonus(), 10, 100)); finalQ(s); s.stage = 'mixed'; S.skills.produce += .3; out.push({ toast: `"${s.title}" is mixed. Quality ${s.q}`, good: s.q >= 70 }); }
   } else if (a === 'rehearse') {
     const t = nextTour();
     S.skills.stage = Math.min(100, S.skills.stage + .5); S.counts.rehearse = (S.counts.rehearse || 0) + 1;
@@ -790,7 +793,8 @@ function doFixed(info, out) {
     const setQ = t.setlist.length ? t.setlist.reduce((a, sid) => a + songQ(S.songs.find(s => s.id === sid) || { q: 50, qw: 50 }), 0) / t.setlist.length : 40;
     const stageQ = t.kind === 'opener' ? 10 : STAGES[t.stage].q;
     const rating0 = Math.round(clamp(r.overall * 45 + S.skills.stage * .25 + setQ * .2 + stageQ * .5 + prodQ(t) * .35 + (S.energy - 50) * .1 + (R() - .5) * 10, 15, 100));
-    const night = applyTonight(t, sh, rating0); const rating = night.rating;
+    const ven0 = t.venues[sh.city], cx = CR.showNight(t, sh, Math.round((ven0 ? ven0.cap : t.cap) * (t.kind === 'opener' ? .85 : clamp(cityDemand(t, sh.city) / (ven0 ? ven0.cap : t.cap), .25, 1))));
+    const night = applyTonight(t, sh, Math.round(clamp(rating0 + cx.rating, 15, 100))); const rating = night.rating;
     const ven = t.venues[sh.city], cap = ven ? ven.cap : t.cap, op = t.opener >= 0 && openerOptions(t)[t.opener];
     const fill = t.kind === 'opener' ? .85 : clamp(cityDemand(t, sh.city) / cap, .25, 1);
     const att = Math.round(cap * fill);
@@ -798,12 +802,13 @@ function doFixed(info, out) {
     if (t.kind === 'opener') money = 2500 + fans() * .002;
     else money = att * t.price * .46 - cap * t.price * .06 * (ven && ven.rush ? 1.25 : 1) - crewCost(t, cap) - (op ? op.fee : 0);
     sh.venue = ven ? ven.name : '';
+    money = (money > 0 ? money * CR.showMoneyMult() : money) + cx.money; if (cx.guest) sh.guest = cx.guest;
     S.money += money; t.revenue += money; t.ratingSum += rating; sh.done = true; sh.rating = rating; sh.att = att;
     S.energy = clamp(S.energy - 22, 0, 100); S.skills.stage = Math.min(100, S.skills.stage + .25); S.totals.shows++;
     const f = addFans(att * (t.kind === 'opener' ? .015 : .03) * (rating / 70));
     S.hype = clamp(S.hype + .8, 0, 100); FB.event('show', rating / 80); if (R() < .25) FB.react('show', sh.city, 1);
     if (night.firsts.length) addFans(att * .004 * night.firsts.length);
-    out.push({ show: { tour: t, sh, city: sh.city, venue: sh.venue, rating, att, cap, money, fans: f, firsts: night.firsts, performed: night.performed, perf: night.perf } });
+    out.push({ show: { tour: t, sh, city: sh.city, venue: sh.venue, rating, att, cap, money, fans: f, firsts: night.firsts, performed: night.performed, perf: night.perf, guest: cx.guest, merch: cx.merch } });
     if (t.shows.every(x => x.done) && t.farewell) out.push({ farewellDone: true });
     if (t.shows.every(x => x.done)) { t.status = 'done'; const avg = Math.round(t.ratingSum / t.shows.length); const pts = sc(Math.round(avg * 1.6), 'shows'); out.push({ toast: `${t.name} is over. ${t.shows.length} shows, ${avg}% average rating. +${pts}`, good: true }); news(`${S.name} wraps ${t.name} after ${t.shows.length} shows`); }
   } else if (info.act === 'side') {
@@ -870,6 +875,7 @@ export function doRelease(p, how) { // how: 'full' | 'cut' | 'delay'
   if (p.type === 'deluxe') { units = Math.round(units * .3); const par = S.projects.find(x => x.id === p.parent); if (par) par.revive = D.add(S.date, 35); }
   if (p.leakHit) { units = Math.round(units * p.leakHit); perf *= p.leakHit; }
   if (p.type !== 'single') { const k = FB.firstWeekMult(); units = Math.round(units * k); perf *= k; } // superfans show up in week one
+  if (p.type !== 'deluxe') { const k = CR.comebackMult(); if (k > 1) { units = Math.round(units * k); perf *= k; news(`${S.name}'s comeback: ${p.title} lands after a long break`); } }
   let edNote = null; if (p.type !== 'single') { const e = EX.editionsAtRelease(p, units); perf *= e.units / Math.max(1, units); units = e.units; edNote = e.note && { toast: e.note, bad: e.bad }; }
   { const c = S.mode === 'rise' && CH.clashFor(p); if (c) { units = Math.round(units * (c.size > 4 ? .85 : .92)); news(`${p.title} goes head to head with ${c.artist}'s ${c.title}`); } }
   const prevG = S.subgenre || S.genre; p.genre = projGenre(p); S.subgenre = p.genre; S.genre = genreParent(p.genre);
@@ -938,6 +944,7 @@ function startEra(p) {
   } else look = eraLook(p);
   const era = { name: `${p.title} era`, look, date: S.date };
   S.wardrobe.push(era); if (S.wardrobe.length > 24) S.wardrobe.shift();
+  S.hype = clamp(S.hype + CR.eraHype(), 0, 100);
   if (S.settings.eraLooks !== false) S.look = Object.assign({}, look);
   return era;
 }
@@ -1211,6 +1218,7 @@ function weekly(out) {
   AW.weekly(out);
   EX.weekly(out);
   FB.weekly(); FB.eggWeekly(out);
+  CR.weekly(out);
   S.catalogPlays = total;
   const T = metric === 'sales' ? 6e5 : 3e8, paid = total <= T ? total : T + (total - T) * (metric === 'sales' ? .08 : .2); // huge catalogs: most of it is old songs at low rates
   const royalty = paid * (metric === 'sales' ? .9 : .004) * (S.mode === 'rise' ? (S.label ? .7 : S.ownLabel ? 1.25 : 1) : 1);
