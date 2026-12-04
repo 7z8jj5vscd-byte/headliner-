@@ -1,6 +1,6 @@
 // Game engine: state, the daily simulation, deadlines, releases, tours, mail. No DOM here.
 import { LEGENDS, LEGEND_ORDER } from './legends.js';
-import { ACTS, FESTIVALS, AWARD_SHOWS, BRANDS, FILMS, TV_SHOWS, FAN_LINES, CRITIC_LINES, apps } from './world.js';
+import { ACTS, FESTIVALS, AWARD_SHOWS, BRANDS, FILMS, TV_SHOWS, FAN_LINES, CRITIC_LINES, apps, platforms } from './world.js';
 
 // The active Legend. CHAPTERS is a live binding, so importers always see the current artist's chapters.
 let LEG = LEGENDS.taylor;
@@ -464,6 +464,7 @@ export function runDay() {
     for (const p of S.projects) if (p.surprise === date) out.push({ toast: `New secret project: ${p.title} (${p.songs} songs, out ${D.fmt(p.release)})`, good: true });
     for (const t of S.tours) if (t.cancel === date && t.status !== 'cancelled') { t.status = 'cancelled'; out.push({ toast: `${t.name} is cancelled. The world has shut down.`, bad: true }); addMail('Your manager', `${t.name} cancelled`, 'Every date is off. Nobody is touring this year.', 'story'); }
   }
+  releaseCalendar(date, out);
   // the activity
   const e0 = S.energy;
   if (A) {
@@ -609,6 +610,7 @@ function releaseSingle(sg, out) {
   S.hype = clamp(S.hype + 12, 0, 100);
   out.push({ toast: `"${cand.title}" is out as the ${sg.label.toLowerCase()}!`, good: true });
   news(`${S.name} releases new single "${cand.title}"`);
+  schedulePremiere(cand, 1);
   if (sg.real) addMail('History', 'What really happened', sg.real, 'fact');
 }
 // returns options for release day when not ready
@@ -643,9 +645,17 @@ export function doRelease(p, how) { // how: 'full' | 'cut' | 'delay'
     units = Math.round(fans() * .035 * (avgQ / 70) * (.6 + S.hype / 100) * short * (p.type === 'single' ? .25 : 1) * (.9 + R() * .2));
     perf = 1;
   }
+  if (p.promoBoost) { units = Math.round(units * p.promoBoost); perf *= p.promoBoost; } // the promo push you chose
   const rating = Math.round(clamp(avgQ + (R() - .5) * 10 - (how === 'cut' ? 6 : 0), 20, 99));
   p.firstWeek = units; p.rating = rating; p.perf = perf;
   const ptsFW = sc(Math.round(160 * Math.min(perf, 2)), 'releases');
+  { // first-week breakdown: copies sold vs streams, by service
+    const y = D.year(S.date), big = clamp(units / 3e6, 0, 1), sh = y < 2011 ? (y < 2008 ? 1 : .92) : y < 2016 ? .65 + .2 * big : .3 + .5 * big; // huge debuts lean on physical sales
+    p.fwSold = Math.round(units * sh); p.fwStreams = Math.round(units * (1 - sh) * 1500); p.fwPlat = {}; if (p.fwStreams) splitStreams(p.fwStreams, y, p.fwPlat);
+    const lead = ss.slice().sort((a, b) => b.q - a.q).find(x => !x.video);
+    schedulePremiere(lead, p.type === 'single' ? 1 : 2);
+    (S.recaps = S.recaps || []).push({ date: D.add(S.date, 7), pid: p.id });
+  }
   const ptsQ = sc(Math.round(avgQ * 2), 'quality');
   const money = units * (S.date < '2015' ? 6 : 3);
   S.money += money; S.totals.units += units;
@@ -654,6 +664,91 @@ export function doRelease(p, how) { // how: 'full' | 'cut' | 'delay'
   const tier = rating >= 85 ? 'great' : rating >= 72 ? 'good' : rating >= 58 ? 'meh' : 'bad';
   news(`${p.title} debuts with ${fmtN(units)} first-week units. Critics: "${pick(CRITIC_LINES[tier])}"`);
   return { units, real: p.real, perf, rating, avgQ: Math.round(avgQ), ptsFW, ptsQ, money, fans: f, cut: p.cut, review: pick(CRITIC_LINES[tier]) };
+}
+
+// ---------- sales, streams and views ----------
+// Each week a song's plays split into copies sold, streams on each service and video views, by era.
+const CERTS = [[1e7, 'Diamond'], [5e6, '5× Platinum'], [4e6, '4× Platinum'], [3e6, '3× Platinum'], [2e6, '2× Platinum'], [1e6, 'Platinum'], [5e5, 'Gold']];
+const certFor = u => (CERTS.find(([t]) => u >= t) || [0, null])[1];
+function splitStreams(n, y, into) { for (const [k, sh] of platforms(y).streams) into[k] = (into[k] || 0) + Math.round(n * sh * (.9 + R() * .2)); }
+function songStats(s, metric, y, out) {
+  const w = s.week || 0, pf = platforms(y);
+  const sold = Math.round(metric === 'sales' ? w * .012 : w / (y < 2015 ? 300 : 1500));
+  const streams = metric === 'sales' ? (y >= 2008 ? Math.round(w * 6 * (y - 2007)) : 0) : w;
+  const views = Array.isArray(pf.video) ? Math.round((metric === 'sales' ? w * 20 : w * .45) * (s.video ? 1 : .2)) : 0;
+  s.sold = (s.sold || 0) + sold; s.streams = (s.streams || 0) + streams; s.views = (s.views || 0) + views;
+  if (streams) { s.plat = s.plat || {}; splitStreams(streams, y, s.plat); }
+  if (views) { s.vplat = s.vplat || {}; for (const [k, sh] of pf.video) s.vplat[k] = (s.vplat[k] || 0) + Math.round(views * sh); }
+  // milestones
+  const units = s.sold + s.streams / 150, c = certFor(units);
+  const note = t => (S._wkNotes = S._wkNotes || []).push(t); // gathered so a big week shows one summary
+  if (c && c !== s.cert) { s.cert = c; note(`"${s.title}" is certified ${c}`); news(`"${s.title}" by ${S.name} is certified ${c}`); }
+  for (const m of [1e8, 5e8, 1e9, 2e9, 3e9]) if (s.streams >= m && (s.ms || 0) < m) { s.ms = m; note(`"${s.title}" passes ${fmtN(m)} streams`); news(`"${s.title}" passes ${fmtN(m)} streams`); }
+  for (const m of [1e8, 1e9]) if (s.views >= m && (s.mv || 0) < m) { s.mv = m; note(`The "${s.title}" video passes ${fmtN(m)} views`); }
+}
+// Album units: copies sold plus streams counted as album sales (1,500 streams = 1 album).
+function projectStats(out) {
+  for (const p of S.projects) if (p.status === 'released' && p.type !== 'single') {
+    const ss = projSongs(p).filter(x => x.released), n = Math.max(1, ss.length);
+    const sold = ss.reduce((a, x) => a + (x.sold || 0), 0) / n * 3, str = ss.reduce((a, x) => a + (x.streams || 0), 0) / 1500;
+    p.units = Math.round((p.firstWeek || 0) + sold + str);
+    const c = certFor(p.units);
+    if (c && c !== p.cert) { p.cert = c; out.push({ toast: `${p.title} is certified ${c}!`, good: true }); news(`${p.title} is certified ${c}`); }
+  }
+}
+// Promo before a release: one push in the week before it comes out.
+export const PROMOS = {
+  tv: { name: 'Late-night TV performance', desc: 'Play the lead single on a big talk show.', energy: 12, hype: 10, boost: 1.06 },
+  radio: { name: 'Radio tour', desc: 'A week of station visits and morning shows.', energy: 18, hype: 8, boost: 1.08 },
+  teasers: { name: 'Countdown and teasers', desc: 'Snippets, a countdown and a tracklist reveal on social.', energy: 3, hype: 6, boost: 1.04, followers: .04 },
+  billboards: { name: 'Billboards in big cities', desc: 'Your cover art on screens in ten cities.', energy: 0, hype: 12, boost: 1.07, cost: true },
+  party: { name: 'Secret listening party', desc: 'Play the album early for a room of superfans.', energy: 8, hype: 5, boost: 1.03, loyal: 6 },
+};
+export function promoCost(p) { return Math.round(Math.max(2e4, fans() * .02) * eraCost()); }
+export function choosePromo(p, k) {
+  p.promoAsked = true; if (!k) return 'No extra promo.';
+  const P = PROMOS[k]; p.promo = k; p.promoBoost = P.boost;
+  S.energy = clamp(S.energy - P.energy, 0, 100); S.hype = clamp(S.hype + P.hype, 0, 100);
+  if (P.cost) S.money -= promoCost(p);
+  if (P.followers) S.followers += Math.round(S.followers * P.followers);
+  if (P.loyal) S.loyal = Math.max(S.loyal || 0, P.loyal);
+  news(`${S.name} promotes ${p.title}: ${P.name.toLowerCase()}`);
+  return `${P.name} booked. +${P.hype} hype going into release week.`;
+}
+// The release calendar around a project: pre-orders, promo, video premiere and the first-week report.
+function releaseCalendar(date, out) {
+  for (const p of S.projects) {
+    if (p.status !== 'open' || !p.release || (p.surprise && date < p.surprise)) continue;
+    const left = D.diff(date, p.release);
+    if (left === 14 && !p.surprise && !p.ann) { p.ann = true; out.push({ toast: `${p.title} is up for pre-order. Out ${D.fmt(p.release)}.`, good: true }); news(`${p.title} by ${S.name}: pre-orders open, out ${D.fmt(p.release)}`); }
+    if (left === 7 && !p.promoAsked && p.type !== 'single') out.push({ promo: p });
+  }
+  for (const sg of S.singles) if (sg.status === 'open' && D.diff(date, sg.release) === 3) out.push({ toast: `Teasers are up: the ${sg.label.toLowerCase()} drops in 3 days.` });
+  S.premieres = (S.premieres || []).filter(pr => { if (pr.date > date) return true; const s = S.songs.find(x => x.id === pr.sid); if (s) out.push({ premiere: premiereResult(s, pr) }); return false; });
+  S.recaps = (S.recaps || []).filter(rc => { if (rc.date > date) return true; firstWeekReport(rc, out); return false; });
+}
+function schedulePremiere(s, days) {
+  if (!s || !platforms(D.year(S.date)).video || s.video || (S.premieres || []).some(x => x.sid === s.id)) return;
+  (S.premieres = S.premieres || []).push({ date: D.add(S.date, days), sid: s.id });
+}
+function premiereResult(s, pr) {
+  const y = D.year(S.date), pf = platforms(y);
+  s.video = true; S.hype = clamp(S.hype + 6, 0, 100);
+  const day1 = Array.isArray(pf.video) ? Math.round(fans() * (.15 + R() * .35) * (s.q / 70) * (1 + S.hype / 100)) : 0;
+  s.views = (s.views || 0) + day1; if (day1) { s.vplat = s.vplat || {}; for (const [k, sh] of pf.video) s.vplat[k] = (s.vplat[k] || 0) + Math.round(day1 * sh); }
+  const f = swingFans(between(.003, .012) * (s.q / 70));
+  news(`The "${s.title}" music video premieres${day1 ? ` with ${fmtN(day1)} views in a day` : ''}`);
+  return { song: s, day1, fans: f, where: Array.isArray(pf.video) ? pf.video[0][0] : pf.video };
+}
+function firstWeekReport(rc, out) {
+  const p = S.projects.find(x => x.id === rc.pid); if (!p) return;
+  const ss = projSongs(p).filter(x => x.released), best = ss.slice().sort((a, b) => (a.rank || 999) - (b.rank || 999))[0];
+  const y = D.year(S.date), pl = Object.entries(p.fwPlat || {}).sort((a, b) => b[1] - a[1]);
+  const lines = [`${fmtN(p.firstWeek)} units in the first week.`, `${fmtN(p.fwSold)} copies sold (${platforms(y).sales}).`];
+  if (p.fwStreams) lines.push(`${fmtN(p.fwStreams)} streams: ${pl.map(([k, v]) => `${k} ${fmtN(v)}`).join(', ')}.`);
+  if (best && best.rank) lines.push(`Highest song on the chart: "${best.title}" at No. ${best.rank}.`);
+  addMail(S.label ? S.label.name : S.mode === 'legend' ? labelName() : 'Your manager', `First-week numbers: ${p.title}`, lines.join(' '), 'info');
+  out.push({ toast: `${p.title} first-week report is in Mail: ${fmtN(p.firstWeek)} units${best && best.rank ? `, "${best.title}" at No. ${best.rank}` : ''}.`, good: true });
 }
 
 // ---------- events ----------
@@ -701,7 +796,10 @@ function weekly(out) {
     const base = fans() * (metric === 'sales' ? .05 : .9);
     s.week = Math.round(base * Math.pow(s.q / 70, 2) * decay * (s.single ? 3 : 1) * (1 + S.hype / 80) / Math.max(4, recent * .35) * (.9 + R() * .2));
     s.plays += s.week; total += s.week;
+    songStats(s, metric, y, out);
   }
+  { const n = S._wkNotes || []; delete S._wkNotes; if (n.length === 1) out.push({ toast: n[0] + '!', good: true }); else if (n.length > 1) out.push({ toast: `${n[0]}, plus ${n.length - 1} more milestone${n.length > 2 ? 's' : ''} this week. See Studio → Catalog.`, good: true }); }
+  projectStats(out);
   // chart ranks relative to the year's #1
   // In Rise the competition changes every week: some weeks another star drops a monster hit.
   const comp = S.mode === 'rise' ? .85 * (.8 + R() * 1.4) * (R() < .3 ? 2.2 : 1) * (1 + Math.min(1.5, careerYears() * .05)) : 1;

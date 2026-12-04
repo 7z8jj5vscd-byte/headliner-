@@ -229,10 +229,16 @@ function pStudio(body) {
         <details style="margin-top:8px" ${panelState['tl_' + p.id] === false ? '' : 'open'} data-tl="${p.id}"><summary class="muted small">Tracklist · tap ✎ to name a song, Write next to choose what you write</summary>${G.projSongs(p).filter(s => !s.cut).map(songRow).join('')}</details></div>`;
     }
   } else if (tab === 'cat') {
-    const rel = S.songs.filter(s => s.released).sort((a, b) => (b.relDate || '').localeCompare(a.relDate || ''));
+    const rel = S.songs.filter(s => s.released).sort((a, b) => (b.streams || 0) + (b.sold || 0) * 150 - (a.streams || 0) - (a.sold || 0) * 150);
     const done = S.projects.filter(p => p.status === 'released');
-    h += done.map(p => `<div class="card"><div class="row sb"><h3>${esc(p.title)}</h3><span class="pill good">${p.rating}/100</span></div><div class="muted small">Released ${G.D.fmt(p.relDate, { month: 'short', day: 'numeric', year: 'numeric' })} · First week ${G.fmtN(p.firstWeek)}${p.real ? ` vs real ${G.fmtN(p.real)}` : ''}</div></div>`).join('');
-    h += `<div class="card"><h3>Released songs (${rel.length})</h3>${rel.map(s => `<div class="song"><span class="ttl">${esc(s.title)}${s.single ? ' <span class="pill ice">single</span>' : ''}</span><span class="muted small">${G.fmtN(s.plays)} plays${s.peak ? ' · peak #' + s.peak : ''}</span><span class="q">${s.q}</span></div>`).join('') || '<div class="muted">Nothing out yet.</div>'}</div>`;
+    const sum = k => rel.reduce((a, x) => a + (x[k] || 0), 0);
+    const tot = { sold: sum('sold') + done.reduce((a, p) => a + (p.fwSold || 0), 0), streams: sum('streams'), views: sum('views') };
+    h += `<div class="card"><h3>Career numbers</h3><div class="stats3"><div><b>${G.fmtN(tot.sold)}</b><span>copies sold</span></div><div><b>${G.fmtN(tot.streams)}</b><span>streams</span></div><div><b>${G.fmtN(tot.views)}</b><span>video views</span></div></div>
+      <div class="muted small" style="margin-top:6px">${rel.filter(x => x.cert).length} certified songs · ${S.songs.filter(x => x.peak === 1).length} No. 1s · ${S.songs.filter(x => x.peak && x.peak <= 10).length} top 10s</div></div>`;
+    h += done.map(p => `<div class="card"><div class="row sb"><h3>${esc(p.title)}</h3><span>${p.cert ? `<span class="pill gold">${p.cert}</span> ` : ''}<span class="pill good">${p.rating}/100</span></span></div>
+      <div class="muted small">Released ${G.D.fmt(p.relDate, { month: 'short', day: 'numeric', year: 'numeric' })} · First week ${G.fmtN(p.firstWeek)}${p.real ? ` vs real ${G.fmtN(p.real)}` : ''}${p.units ? ` · ${G.fmtN(p.units)} units so far` : ''}</div>
+      ${p.fwSold != null ? `<div class="muted small">First week: ${G.fmtN(p.fwSold)} sold${p.fwStreams ? ` · ${G.fmtN(p.fwStreams)} streams` : ''}</div>` : ''}</div>`).join('');
+    h += `<div class="card"><h3>Songs (${rel.length})</h3><div class="muted small" style="margin-bottom:4px">Tap a song for its numbers on every platform.</div>${rel.map(s => `<button class="song sstat" data-s="${s.id}"><span class="ttl">${esc(s.title)}${s.single ? ' <span class="pill ice">single</span>' : ''}${s.cert ? ` <span class="pill gold">${s.cert}</span>` : ''}<small class="muted">${s.streams ? G.fmtN(s.streams) + ' streams' : G.fmtN(s.sold || 0) + ' sold'}${s.views ? ' · ' + G.fmtN(s.views) + ' views' : ''}${s.peak ? ' · peak #' + s.peak : ''}</small></span><span class="q">${s.q}</span></button>`).join('') || '<div class="muted">Nothing out yet.</div>'}</div>`;
   } else if (tab === 'new') {
     const ty = panelState.nty || 'single';
     h += `<div class="card"><h3>Plan a release</h3><div class="muted small">You set the date. The masters deadline is two weeks before it.</div>
@@ -246,6 +252,7 @@ function pStudio(body) {
   on('.focus', el => { S.focus = S.focus === el.dataset.p ? null : el.dataset.p; });
   on('.cut', el => { const p = S.projects.find(x => x.id === el.dataset.p); const s = G.projSongs(p).filter(x => !x.cut && x.m < 100).sort((a, b) => a.w + a.r - b.w - b.r)[0]; if (s) { s.cut = true; p.cut++; toast(`Cut a song from ${p.title}.`); } });
   on('.push', el => { const p = S.projects.find(x => x.id === el.dataset.p); const r = G.doRelease(p, 'delay'); p.due = G.D.add(p.due, 14); toast(`${p.title} moved to ${G.D.fmt(r.date)}.`, 'bad'); });
+  on('.sstat', el => { const x = S.songs.find(y => y.id === el.dataset.s); if (x) app.U2.songStats(x); });
   on('.pick', el => { const s = S.songs.find(x => x.id === el.dataset.s); if (!s) return; G.pickSong(s); const p = S.projects.find(x => x.id === s.pid); if (p.pick) toast(`Next writing day goes to ${s.title ? '"' + s.title + '"' : 'song ' + s.slot}.`, 'good'); });
   document.querySelectorAll('details[data-tl]').forEach(d => d.ontoggle = () => { panelState['tl_' + d.dataset.tl] = d.open; });
   on('.ren', el => { const s = S.songs.find(x => x.id === el.dataset.s); ask(s.title ? 'Rename this song' : `Name song ${s.slot}`, { input: s.title, yes: 'Save' }).then(t => { if (t && t.trim()) { s.title = t.trim().slice(0, 60); render(); } }); });

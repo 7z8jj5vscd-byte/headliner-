@@ -76,7 +76,7 @@ app.play = async function (mode = 'week') {
       if (G.state() !== s) break; // chapter changed
       if (s.chapterDone) break;
       if (fast && nd && s.date > nd.date) break;
-      if (fast && steps > 3 && beats.some(b => b.story || b.release || b.chapterEnd)) break;
+      if (fast && steps > 3 && beats.some(b => b.story || b.release || b.promo || b.chapterEnd)) break;
     }
   } catch (e) { console.error(e); UI.toast('Something went wrong: ' + e.message, 'bad'); }
   G.save();
@@ -97,6 +97,8 @@ app.handleBeats = async function (beats, fast) {
     else if (b.songWritten) { await U2.songModal(b.songWritten); }
     else if (b.songRecorded) { if (S.settings.minigames) await U2.takeModal(b.songRecorded); else { const q = G.finishRecording(b.songRecorded, .5 + Math.random() * .35); UI.toast(`"${b.songRecorded.title}" recorded. Vocal take ${q}`); } }
     else if (b.release) { await U2.releaseFlow(b.release); dayMs = 200; }
+    else if (b.promo) { await U2.promoModal(b.promo); }
+    else if (b.premiere) { if (fast) UI.toast(`The "${b.premiere.song.title}" video premieres${b.premiere.day1 ? `: ${G.fmtN(b.premiere.day1)} views in a day` : ` on ${b.premiere.where}`}`, 'good'); else { await U2.premiereEvent(b.premiere); dayMs = 200; } }
     else if (b.show) {
       const t = b.show.tour, first = t.shows.filter(x => x.done).length === 1;
       if (!fast && (first || b.show.rating >= 92 || t.shows.filter(x => x.done).length % 12 === 0)) await U2.showNight(b.show);

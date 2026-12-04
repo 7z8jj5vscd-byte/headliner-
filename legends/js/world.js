@@ -111,3 +111,12 @@ export const CRITIC_LINES = {
   meh: ['Pleasant but safe.', 'A couple of standouts, a lot of filler.', 'It sounds rushed.'],
   bad: ['Unfinished in places.', 'A misstep.', 'The songs are not there yet.'],
 };
+
+// Where people buy, stream and watch music in a given year (fictional services), with each one's share.
+export function platforms(y) {
+  return {
+    sales: y < 1983 ? 'Records & tapes' : y < 2003 ? 'CDs & tapes' : y < 2014 ? 'CDs & downloads' : 'CDs, vinyl & downloads',
+    streams: y < 2008 ? [] : y < 2015 ? [['Pulse', .6], ['Wavelength', .3], ['Harbor Radio', .1]] : [['Pulse', .5], ['Wavelength', .28], ['Harbor Music', .14], ['Groove', .08]],
+    video: y < 1981 ? null : y < 2005 ? 'music TV' : y < 2019 ? [['Reel', 1]] : [['Reel', .78], ['Loopr', .22]],
+  };
+}

@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="Legends">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&display=swap" rel="stylesheet">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","./js/avatar.js":"./js/avatar.js?v=1.8.0","./js/chapters.js":"./js/chapters.js?v=1.8.0","./js/chapters2.js":"./js/chapters2.js?v=1.8.0","./js/data.js":"./js/data.js?v=1.8.0","./js/game.js":"./js/game.js?v=1.8.0","./js/legends.js":"./js/legends.js?v=1.8.0","./js/lg_adele.js":"./js/lg_adele.js?v=1.8.0","./js/lg_ariana.js":"./js/lg_ariana.js?v=1.8.0","./js/lg_badbunny.js":"./js/lg_badbunny.js?v=1.8.0","./js/lg_beyonce.js":"./js/lg_beyonce.js?v=1.8.0","./js/lg_doja.js":"./js/lg_doja.js?v=1.8.0","./js/lg_dolly.js":"./js/lg_dolly.js?v=1.8.0","./js/lg_drake.js":"./js/lg_drake.js?v=1.8.0","./js/lg_kendrick.js":"./js/lg_kendrick.js?v=1.8.0","./js/lg_mj.js":"./js/lg_mj.js?v=1.8.0","./js/lg_weeknd.js":"./js/lg_weeknd.js?v=1.8.0","./js/main.js":"./js/main.js?v=1.8.0","./js/sfx.js":"./js/sfx.js?v=1.8.0","./js/stage.js":"./js/stage.js?v=1.8.0","./js/ui.js":"./js/ui.js?v=1.8.0","./js/ui2.js":"./js/ui2.js?v=1.8.0","./js/version.js":"./js/version.js?v=1.8.0","./js/world.js":"./js/world.js?v=1.8.0"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","./js/avatar.js":"./js/avatar.js?v=1.9.0","./js/chapters.js":"./js/chapters.js?v=1.9.0","./js/chapters2.js":"./js/chapters2.js?v=1.9.0","./js/data.js":"./js/data.js?v=1.9.0","./js/game.js":"./js/game.js?v=1.9.0","./js/legends.js":"./js/legends.js?v=1.9.0","./js/lg_adele.js":"./js/lg_adele.js?v=1.9.0","./js/lg_ariana.js":"./js/lg_ariana.js?v=1.9.0","./js/lg_badbunny.js":"./js/lg_badbunny.js?v=1.9.0","./js/lg_beyonce.js":"./js/lg_beyonce.js?v=1.9.0","./js/lg_doja.js":"./js/lg_doja.js?v=1.9.0","./js/lg_dolly.js":"./js/lg_dolly.js?v=1.9.0","./js/lg_drake.js":"./js/lg_drake.js?v=1.9.0","./js/lg_kendrick.js":"./js/lg_kendrick.js?v=1.9.0","./js/lg_mj.js":"./js/lg_mj.js?v=1.9.0","./js/lg_weeknd.js":"./js/lg_weeknd.js?v=1.9.0","./js/main.js":"./js/main.js?v=1.9.0","./js/sfx.js":"./js/sfx.js?v=1.9.0","./js/stage.js":"./js/stage.js?v=1.9.0","./js/ui.js":"./js/ui.js?v=1.9.0","./js/ui2.js":"./js/ui2.js?v=1.9.0","./js/version.js":"./js/version.js?v=1.9.0","./js/world.js":"./js/world.js?v=1.9.0"}}</script>
 <style>
 :root{--ice:#8fd8ff;--ice2:#4ab6ff;--ink:#f4f7fb;--dim:#a9b6c8;--glass:rgba(12,16,26,.62);--glass2:rgba(22,28,42,.82);--line:rgba(160,200,255,.16);
  --good:#5ee6a0;--bad:#ff6a7a;--warn:#ffc44d;--gold:#f3c64f;--r:18px;--font:'Outfit',system-ui,-apple-system,Segoe UI,sans-serif}
@@ -92,6 +92,14 @@ input,select{font:inherit}
 .prog.three i b{position:absolute;inset:0;right:auto;background:var(--ice)}
 .song{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:13.5px}
 .song .n{width:22px;color:var(--dim);font-weight:700}
+button.song{width:100%;background:none;border:0;border-bottom:1px solid rgba(255,255,255,.06);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.stats3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stats3>div{background:rgba(255,255,255,.05);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:2px}
+.stats3 b{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums}.stats3 span{font-size:11.5px;color:var(--dim)}
+.pill.gold{background:rgba(243,198,79,.18);color:var(--gold);border:1px solid rgba(243,198,79,.4)}
+.pbar{display:grid;grid-template-columns:96px 1fr 64px;align-items:center;gap:8px;font-size:13px;margin:5px 0}
+.pbar i{height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}.pbar i b{display:block;height:100%;background:var(--ice);border-radius:99px}
+.pbar em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;color:var(--dim)}
 .song.next{background:rgba(143,216,255,.08);border-radius:10px;padding-left:6px;padding-right:6px}
 .song .ttl small{display:block;font-size:11.5px;line-height:1.2}
 .song .pick{padding:5px 9px;font-size:12px;border-radius:9px;flex:none}
@@ -286,6 +294,6 @@ body[data-era="60s"] #cine::after,body[data-era="70s"] #cine::after{content:'';p
   </div>
 </div>
 <div id="toasts"></div>
-<script type="module" src="js/main.js?v=1.8.0"></script>
+<script type="module" src="js/main.js?v=1.9.0"></script>
 </body>
 </html>

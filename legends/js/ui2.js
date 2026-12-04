@@ -303,10 +303,12 @@ export async function releaseFlow(p) {
   }
   const r = G.doRelease(p, how);
   if (r.delayed) { toast(`${p.title} is pushed to ${G.D.fmt(r.date)}.`, 'bad'); return; }
+  const pl = Object.entries(p.fwPlat || {}).sort((a, b) => b[1] - a[1]).slice(0, 3);
   await cinematic({
-    set: 'city', anim: 'cheer', kicker: 'Release day', title: p.title,
-    lines: [`${p.title} is out${r.cut ? ` with ${G.projSongs(p).filter(s => s.released).length} songs` : ''}.`,
+    set: 'city', anim: 'cheer', kicker: 'Out now', title: p.title, fx: ['confetti', 'lights'],
+    lines: [`${p.title} is out everywhere${r.cut ? ` with ${G.projSongs(p).filter(s => s.released).length} songs` : ''}. Your phone won't stop buzzing.`,
       `First week: ${G.fmtN(r.units)} units${r.real ? ` · the real one did ${G.fmtN(r.real)}` : ''}.`,
+      `${G.fmtN(p.fwSold)} copies sold${p.fwStreams ? ` · ${G.fmtN(p.fwStreams)} streams (${pl.map(([k, v]) => `${k} ${G.fmtN(v)}`).join(', ')})` : ''}.`,
       `Critics: ${r.rating}/100. "${r.review}"`,
       `+${r.ptsFW} for the debut · +${r.ptsQ} for quality · +${G.fmtM(r.money)} · +${G.fmtN(r.fans)} fans`],
   });
@@ -470,4 +472,40 @@ export async function checkForUpdate() {
     await Promise.all(files.map(u => fetch(u, { cache: 'reload' }).catch(() => 0)));
     location.reload();
   };
+}
+
+// ---------- release cycle ----------
+// A week before a release: pick one promo push (or none).
+export function promoModal(p) {
+  return new Promise(res => {
+    const S = G.state(), cost = G.promoCost(p);
+    const m = modal(`<div class="muted small">Release in 7 days · ${G.D.fmt(p.release)}</div><h2>Promo for ${esc(p.title)}</h2>
+      <div class="muted" style="margin-bottom:10px">Pick one push for release week. More hype means a bigger first week.</div>
+      <div style="display:flex;flex-direction:column;gap:8px">${Object.entries(G.PROMOS).map(([k, P]) => `<button class="opt prm" data-k="${k}" style="text-align:left" ${P.cost && S.money < cost ? 'disabled' : ''}><b>${esc(P.name)}</b><small>${esc(P.desc)} · +${P.hype} hype · +${Math.round((P.boost - 1) * 100)}% first week${P.energy ? ` · −${P.energy} energy` : ''}${P.cost ? ` · ${G.fmtM(cost)}` : ''}</small></button>`).join('')}
+      <button class="btn ghost prm" data-k="">Skip promo</button></div>`);
+    m.querySelectorAll('.prm').forEach(b => b.onclick = () => { const msg = G.choosePromo(p, b.dataset.k); closeModal(); toast(msg, b.dataset.k ? 'good' : ''); render(); res(); });
+  });
+}
+// The music video premiere for a new song.
+export async function premiereEvent(r) {
+  const s = r.song;
+  await cinematic({
+    set: 'film', anim: 'pose', winAnim: 'cheer', kicker: 'Music video premiere', title: `"${s.title}"`, fx: ['spot'],
+    lines: [r.day1 ? `The video for "${s.title}" premieres on ${r.where}. Fans count down in the live chat.` : `The video for "${s.title}" premieres on ${r.where}. It's on every hour.`,
+      r.day1 ? `${G.fmtN(r.day1)} views in the first 24 hours.` : 'Fans tape it off the TV to watch again.',
+      `+${G.fmtN(Math.max(0, r.fans))} fans`],
+  });
+}
+// Every number for one song.
+export function songStats(s) {
+  const plat = Object.entries(s.plat || {}).sort((a, b) => b[1] - a[1]), vp = Object.entries(s.vplat || {}).sort((a, b) => b[1] - a[1]);
+  const max = Math.max(1, ...plat.map(x => x[1]));
+  const m = modal(`<div class="muted small">${s.single ? 'Single · ' : ''}Released ${s.relDate ? G.D.fmt(s.relDate, { month: 'short', day: 'numeric', year: 'numeric' }) : ''}</div><h2>${esc(s.title)}</h2>
+    ${s.cert ? `<span class="pill gold">${s.cert}</span>` : ''}
+    <div class="stats3" style="margin-top:10px"><div><b>${G.fmtN(s.sold || 0)}</b><span>copies sold</span></div><div><b>${G.fmtN(s.streams || 0)}</b><span>streams</span></div><div><b>${G.fmtN(s.views || 0)}</b><span>video views</span></div></div>
+    <div class="kv" style="margin-top:8px"><span>Chart peak</span><b>${s.peak ? 'No. ' + s.peak : '—'}</b></div><div class="kv"><span>This week</span><b>${s.rank ? 'No. ' + s.rank : 'Off the chart'}</b></div><div class="kv"><span>Quality</span><b>${s.q}</b></div>
+    ${plat.length ? `<div class="lbl">Streams by service</div>${plat.map(([k, v]) => `<div class="pbar"><span>${esc(k)}</span><i><b style="width:${v / max * 100}%"></b></i><em>${G.fmtN(v)}</em></div>`).join('')}` : '<div class="muted small" style="margin-top:10px">No streaming services yet in this era. Every copy is sold in stores.</div>'}
+    ${vp.length ? `<div class="lbl">Video views</div>${vp.map(([k, v]) => `<div class="kv"><span>${esc(k)}</span><b>${G.fmtN(v)}</b></div>`).join('')}` : ''}
+    <button class="btn" id="ssOk" style="width:100%;margin-top:14px">Close</button>`);
+  $('ssOk').onclick = () => closeModal();
 }
