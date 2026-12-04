@@ -226,7 +226,7 @@ function pStudio(body) {
           ${b > days && pr.n - p.cut > Math.ceil(p.songsN * .7) ? `<button class="btn ghost small cut" data-p="${p.id}">Cut 1 song (−quality)</button>` : ''}
           ${S.mode === 'legend' && days < 21 && b > days ? `<button class="btn ghost small push" data-p="${p.id}">Ask to push release 2 weeks (−60, −6% fans)</button>` : ''}
         </div>
-        <details style="margin-top:8px"><summary class="muted small">Songs</summary>${G.projSongs(p).filter(s => !s.cut).map(songRow).join('')}</details></div>`;
+        <details style="margin-top:8px" ${panelState['tl_' + p.id] === false ? '' : 'open'} data-tl="${p.id}"><summary class="muted small">Tracklist · tap ✎ to name a song, Write next to choose what you write</summary>${G.projSongs(p).filter(s => !s.cut).map(songRow).join('')}</details></div>`;
     }
   } else if (tab === 'cat') {
     const rel = S.songs.filter(s => s.released).sort((a, b) => (b.relDate || '').localeCompare(a.relDate || ''));
@@ -246,7 +246,9 @@ function pStudio(body) {
   on('.focus', el => { S.focus = S.focus === el.dataset.p ? null : el.dataset.p; });
   on('.cut', el => { const p = S.projects.find(x => x.id === el.dataset.p); const s = G.projSongs(p).filter(x => !x.cut && x.m < 100).sort((a, b) => a.w + a.r - b.w - b.r)[0]; if (s) { s.cut = true; p.cut++; toast(`Cut a song from ${p.title}.`); } });
   on('.push', el => { const p = S.projects.find(x => x.id === el.dataset.p); const r = G.doRelease(p, 'delay'); p.due = G.D.add(p.due, 14); toast(`${p.title} moved to ${G.D.fmt(r.date)}.`, 'bad'); });
-  on('.ren', el => { const s = S.songs.find(x => x.id === el.dataset.s); ask('Song title', { input: s.title, yes: 'Rename' }).then(t => { if (t && t.trim()) { s.title = t.trim().slice(0, 60); render(); } }); });
+  on('.pick', el => { const s = S.songs.find(x => x.id === el.dataset.s); if (!s) return; G.pickSong(s); const p = S.projects.find(x => x.id === s.pid); if (p.pick) toast(`Next writing day goes to ${s.title ? '"' + s.title + '"' : 'song ' + s.slot}.`, 'good'); });
+  document.querySelectorAll('details[data-tl]').forEach(d => d.ontoggle = () => { panelState['tl_' + d.dataset.tl] = d.open; });
+  on('.ren', el => { const s = S.songs.find(x => x.id === el.dataset.s); ask(s.title ? 'Rename this song' : `Name song ${s.slot}`, { input: s.title, yes: 'Save' }).then(t => { if (t && t.trim()) { s.title = t.trim().slice(0, 60); render(); } }); });
   on('.nty', el => { panelState.nty = el.dataset.k; panelState.ntitle = $('nTitle').value; });
   on('.nw', el => { panelState.nw = +el.dataset.w; panelState.ntitle = $('nTitle').value; });
   if ($('nGo')) $('nGo').onclick = () => {
@@ -256,9 +258,12 @@ function pStudio(body) {
   };
 }
 function songRow(s) {
-  const st = [s.w >= 100, s.r >= 100, s.m >= 100];
-  return `<div class="song"><span class="n">${s.slot}</span><span class="ttl">${s.title ? esc(s.title) : `<span class="muted">${s.vault ? 'Vault track' : 'Empty slot'} · ${Math.round(s.w)}% written</span>`}</span>
-    <span class="dots">${st.map(x => `<i class="${x ? 'on' : ''}"></i>`).join('')}</span><span class="q">${s.w >= 100 ? G.songQ(s) : ''}</span>${s.title ? `<button class="ren muted small" data-s="${s.id}">✎</button>` : ''}</div>`;
+  const st = [s.w >= 100, s.r >= 100, s.m >= 100], p = G.state().projects.find(x => x.id === s.pid), next = p && p.pick === s.id;
+  const state = s.m >= 100 ? 'mixed' : s.r >= 100 ? 'recorded' : s.w >= 100 ? 'written' : s.w > 0 ? Math.round(s.w) + '% written' : 'not started';
+  return `<div class="song${next ? ' next' : ''}"><span class="n">${s.slot}</span><span class="ttl">${s.title ? esc(s.title) : `<span class="muted">${s.vault ? 'Vault track' : 'Untitled'}</span>`}<small class="muted">${state}</small></span>
+    <span class="dots">${st.map(x => `<i class="${x ? 'on' : ''}"></i>`).join('')}</span><span class="q">${s.w >= 100 ? G.songQ(s) : ''}</span>
+    <button class="ren muted small" data-s="${s.id}" aria-label="Name this song">✎</button>
+    ${s.w < 100 && p && p.status === 'open' ? `<button class="btn small ${next ? '' : 'ghost'} pick" data-s="${s.id}">${next ? '★ Next' : 'Write next'}</button>` : ''}</div>`;
 }
 
 // Live

@@ -269,6 +269,8 @@ export function newRise(o) {
 }
 
 // ---------- projects & songs ----------
+// Choose which song in a project gets written next (null clears it).
+export function pickSong(song) { const p = S.projects.find(x => x.id === song.pid); if (!p) return; p.pick = p.pick === song.id ? null : song.id; S.focus = p.pick ? p.id : S.focus; }
 export const projSongs = p => S.songs.filter(s => s.pid === p.id);
 export function projProgress(p) {
   const ss = projSongs(p), n = ss.length || 1;
@@ -282,7 +284,9 @@ function nextSong(stage) {
   if (S.focus) { const f = S.projects.find(p => p.id === S.focus && p.status === 'open'); if (f) ps.unshift(f); }
   for (const p of ps) {
     const ss = projSongs(p);
-    const s = stage === 'w' ? ss.find(s => s.w < 100) : stage === 'r' ? ss.find(s => s.w >= 100 && s.r < 100) : ss.find(s => s.r >= 100 && s.m < 100);
+    const picked = stage === 'w' && p.pick && ss.find(s => s.id === p.pick && s.w < 100 && !s.cut); // the song you chose to write next
+    if (picked) return picked;
+    const s = stage === 'w' ? ss.find(s => s.w < 100 && !s.cut) : stage === 'r' ? ss.find(s => s.w >= 100 && s.r < 100) : ss.find(s => s.r >= 100 && s.m < 100);
     if (s) return s;
   }
   return null;
@@ -510,8 +514,8 @@ function doAct(a, out) {
     if (!s) { out.push({ toast: 'Nothing left to write. You fill a notebook with ideas.' }); S.skills.write += .3; return; }
     const p = S.projects.find(x => x.id === s.pid);
     s.w = Math.min(100, s.w + writeRate() * ef * (.85 + R() * .3) * (p.fast || (p.surprise ? 1.7 : 1))); s.stage = s.w >= 100 ? s.stage : 'writing';
-    out.push({ caption: `Writing song ${s.slot} of ${p.title} · ${Math.round(s.w)}%` });
-    if (s.w >= 100) out.push({ songWritten: s });
+    out.push({ caption: `Writing ${s.title ? `"${s.title}"` : 'song ' + s.slot} for ${p.title} · ${Math.round(s.w)}%` });
+    if (s.w >= 100) { if (p.pick === s.id) p.pick = null; out.push({ songWritten: s }); }
   } else if (a === 'record') {
     const s = nextSong('r');
     if (!s) { out.push({ toast: nextSong('w') ? 'No finished songs to record yet. Write first.' : 'Nothing to record.' }); return; }
