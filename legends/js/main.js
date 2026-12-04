@@ -6,8 +6,9 @@ import { ACTS, FIXED_ACTS } from './world.js';
 import * as UI from './ui.js';
 import * as U2 from './ui2.js';
 import * as U3 from './ui3.js';
+import * as U4 from './ui4.js';
 
-const app = window.app = { G, UI, U2, U3, busy: false, stopReq: false };
+const app = window.app = { G, UI, U2, U3, U4, busy: false, stopReq: false };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 function boot() {
@@ -23,7 +24,7 @@ function boot() {
   addEventListener('pointermove', e => { if (lx === null) return; stage.dragV = (e.clientX - lx) * .008; lx = e.clientX; });
   addEventListener('pointerup', () => { lx = null; stage.dragging = false; });
   addEventListener('resize', () => stage.setFrame(stage.frameMode || 'side'));
-  UI.init(app); U2.init(app); U3.init(app);
+  UI.init(app); U2.init(app); U3.init(app); U4.init(app);
   setTimeout(() => { const l = document.getElementById('loading'); l.style.opacity = 0; setTimeout(() => l.remove(), 600); window.__ready = true; }, 400);
   U2.titleScreen();
   U2.versionOnBoot();
@@ -84,7 +85,7 @@ app.play = async function (mode = 'week') {
       if (G.state() !== s) break; // chapter changed
       if (s.chapterDone) break;
       if (fast && nd && s.date > nd.date) break;
-      if (fast && steps > 3 && beats.some(b => b.story || b.release || b.promo || b.chapterEnd)) break;
+      if (fast && steps > 3 && beats.some(b => b.story || b.release || b.promo || b.rollout || b.chapterEnd)) break;
     }
   } catch (e) { console.error(e); UI.toast('Something went wrong: ' + e.message, 'bad'); }
   G.save();
@@ -106,6 +107,7 @@ app.handleBeats = async function (beats, fast) {
     else if (b.songRecorded) { if (S.settings.minigames) await U2.takeModal(b.songRecorded); else { const q = G.finishRecording(b.songRecorded, .5 + Math.random() * .35); UI.toast(`"${b.songRecorded.title}" recorded. Vocal take ${q}`); } }
     else if (b.release) { await U2.releaseFlow(b.release); dayMs = 200; }
     else if (b.promo) { await U2.promoModal(b.promo); }
+    else if (b.rollout) { await U4.rolloutMeeting(b.rollout); }
     else if (b.premiere) { if (fast) UI.toast(`The "${b.premiere.song.title}" video premieres${b.premiere.day1 ? `: ${G.fmtN(b.premiere.day1)} views in a day` : ` on ${b.premiere.where}`}`, 'good'); else { await U2.premiereEvent(b.premiere); dayMs = 200; } }
     else if (b.show && b.show.performed) { await U3.showResult(b.show); dayMs = 200; }
     else if (b.show) {

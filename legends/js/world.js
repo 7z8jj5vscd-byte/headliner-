@@ -82,10 +82,52 @@ export const STRUCTURES = [
   { id: 'epic', name: 'Long and slow-building', q: 8, speed: .8 },
 ];
 
+// Genres open up by era and rise and fall in popularity. "peaks" are [year, width in years]: the genre is hot near those years.
+// "parent" is the broad family festivals and award shows look at.
 export const GENRES = [
-  { id: 'pop', name: 'Pop' }, { id: 'country', name: 'Country' }, { id: 'hiphop', name: 'Hip-hop' }, { id: 'rnb', name: 'R&B' },
-  { id: 'rock', name: 'Rock' }, { id: 'indie', name: 'Indie' }, { id: 'latin', name: 'Latin' }, { id: 'edm', name: 'Electronic' }, { id: 'kpop', name: 'K-pop' }, { id: 'afro', name: 'Afrobeats' },
+  { id: 'pop', name: 'Pop', from: 1950, peaks: [[1984, 30], [2014, 30]] },
+  { id: 'country', name: 'Country', from: 1950, peaks: [[1978, 8], [2008, 7], [2024, 4]] },
+  { id: 'folk', name: 'Folk', from: 1950, peaks: [[1968, 6], [2012, 4], [2020, 2]], parent: 'indie' },
+  { id: 'soul', name: 'Soul', from: 1955, peaks: [[1968, 7], [2009, 4]], parent: 'rnb' },
+  { id: 'funk', name: 'Funk', from: 1965, peaks: [[1975, 6], [2015, 2]], parent: 'rnb' },
+  { id: 'disco', name: 'Disco', from: 1973, peaks: [[1978, 3], [2021, 3]], parent: 'pop' },
+  { id: 'rock', name: 'Rock', from: 1955, peaks: [[1975, 15]] },
+  { id: 'synthpop', name: 'Synth-pop', from: 1979, peaks: [[1984, 4], [2016, 5]], parent: 'pop' },
+  { id: 'hiphop', name: 'Hip-hop', from: 1979, peaks: [[1995, 6], [2018, 7]] },
+  { id: 'rnb', name: 'R&B', from: 1950, peaks: [[1997, 9]] },
+  { id: 'newjack', name: 'New jack swing', from: 1986, to: 1999, peaks: [[1990, 3]], parent: 'rnb' },
+  { id: 'indie', name: 'Indie', from: 1985, peaks: [[2009, 5]] },
+  { id: 'alt', name: 'Alternative', from: 1985, peaks: [[1994, 4]], parent: 'rock' },
+  { id: 'edm', name: 'Electronic', from: 1988, peaks: [[2013, 3]] },
+  { id: 'latin', name: 'Latin', from: 1950, peaks: [[1999, 3], [2022, 6]] },
+  { id: 'reggaeton', name: 'Reggaeton', from: 2000, peaks: [[2005, 2], [2020, 4]], parent: 'latin' },
+  { id: 'trap', name: 'Trap', from: 2010, peaks: [[2017, 4]], parent: 'hiphop' },
+  { id: 'kpop', name: 'K-pop', from: 1996, peaks: [[2019, 4]] },
+  { id: 'afro', name: 'Afrobeats', from: 2010, peaks: [[2023, 4]] },
+  { id: 'hyperpop', name: 'Hyperpop', from: 2018, peaks: [[2021, 2]], parent: 'pop' },
 ];
+export const genreName = id => (GENRES.find(g => g.id === id) || { name: id }).name;
+export const genreParent = id => (GENRES.find(g => g.id === id) || {}).parent || id;
+export const genresIn = y => GENRES.filter(g => y >= g.from && (!g.to || y <= g.to));
+// How hot a genre is in a year: about 0.75 (out of fashion) to 1.2 (everywhere).
+export function genreTrend(id, y) {
+  const g = GENRES.find(x => x.id === id); if (!g) return 1;
+  if (y < g.from || (g.to && y > g.to + 3)) return .7;
+  return .75 + .45 * Math.max(...g.peaks.map(([p, w]) => Math.exp(-(((y - p) / w) ** 2))));
+}
+// The genre each Legend's real albums were, where it differs from the chapter's main genre.
+export const HIST_GENRE = {
+  '1989': 'synthpop', rep: 'pop', lover: 'pop', folklore: 'folk', evermore: 'folk', midnights: 'synthpop', ttpd: 'synthpop', showgirl: 'pop',
+  nineteen: 'soul', twentyone: 'soul', thirty: 'soul',
+  yt: 'rnb', pos: 'rnb', es: 'synthpop',
+  x100: 'trap', oasis: 'reggaeton', yhlq: 'reggaeton', lqnias: 'trap', eutdm: 'reggaeton', uvst: 'reggaeton', nslqvapm: 'trap', dtmf: 'latin',
+  sasha: 'pop', eil: 'hiphop', gift: 'afro', ren: 'disco',
+  scarlet: 'hiphop', purrr: 'hiphop',
+  hyca: 'pop', ninetofive: 'pop', grass: 'folk', rockstar: 'rock',
+  hn: 'edm', tpab: 'funk',
+  otw: 'disco', dangerous: 'newjack', invincible: 'rnb',
+  afterhours: 'synthpop', dawnfm: 'synthpop', starboy: 'pop', hut: 'pop',
+};
 export const HOMETOWNS = ['Nashville', 'Atlanta', 'Los Angeles', 'New York', 'Toronto', 'London', 'Lagos', 'San Juan', 'Seoul', 'Houston', 'Chicago', 'Melbourne'];
 
 // Era-aware app names

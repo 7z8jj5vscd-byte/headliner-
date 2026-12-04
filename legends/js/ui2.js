@@ -1,6 +1,6 @@
 // Title, creator, phone, cinematic events and studio modals.
 import * as G from './game.js';
-import { THEMES, ANGLES, STRUCTURES, GENRES, HOMETOWNS, apps, FAN_LINES } from './world.js';
+import { THEMES, ANGLES, STRUCTURES, GENRES, genresIn, HOMETOWNS, apps, FAN_LINES } from './world.js';
 import { PEOPLE, ERA_LOOKS } from './data.js';
 import { defaultLook, SKINS, HAIR_STYLES, TOPS, BOTTOMS, SHOES, HATS } from './avatar.js';
 import { esc, toast, render, showHUD, closePanel, ask } from './ui.js';
@@ -130,7 +130,7 @@ function creator() {
     const cRow = (lbl, key, list = cols) => `<div class="lbl">${lbl}</div><div class="row" style="flex-wrap:wrap;gap:6px">${list.map(c => `<button class="sw cc${L[key] === c ? ' on' : ''}" data-k="${key}" data-v="${c}" style="background:${c}"></button>`).join('')}</div>`;
     $('crBox').innerHTML = `<h2>Create your artist</h2><div class="muted small">Rise mode: your own career, from open mics up.</div>
       <div class="lbl">Stage name</div><input class="txt" id="crName" maxlength="28" placeholder="Your stage name" value="${esc(o.name)}">
-      <div class="lbl">Genre</div><div class="opts">${GENRES.map(g => `<button class="opt cg${o.genre === g.id ? ' on' : ''}" data-v="${g.id}">${g.name}</button>`).join('')}</div>
+      <div class="lbl">Genre</div><div class="opts">${genresIn(2026).map(g => `<button class="opt cg${o.genre === g.id ? ' on' : ''}" data-v="${g.id}">${g.name}</button>`).join('')}</div>
       <div class="lbl">Hometown</div><div class="opts">${HOMETOWNS.map(h => `<button class="opt chm${o.home === h ? ' on' : ''}" data-v="${h}">${h}</button>`).join('')}</div>
       ${row('Body', 'body', ['f', 'm'])}${cRow('Skin', 'skin', SKINS)}${row('Hair', 'hair', HAIR_STYLES)}${cRow('Hair color', 'hairCol', ['#1a1410', '#3a2618', '#7a3b1b', '#a06a3a', '#e8c46a', '#f0e0b0', '#e84a5f', '#7a5aff', '#4ab6ff', '#ff7aa2'])}
       ${cRow('Eyes', 'eyes', ['#3a2618', '#4a3020', '#3a6a9a', '#3a7a4a', '#7a6a3a'])}
@@ -252,10 +252,11 @@ export function songModal(song) {
     const S = G.state(), p = S.projects.find(x => x.id === song.pid);
     const angles = [...ANGLES].sort(() => R() - .5).slice(0, 3).map(([t, k]) => { const q = 40 + R() * 55; const noise = (R() - .5) * (100 - S.skills.write) * .6; return { t, k, q, stars: Math.max(1, Math.min(5, Math.round((q + noise) / 20))) }; });
     const cws = G.availableCowriters();
-    const o = { title: song.title || '', theme: pick(THEMES), angle: 0, structure: STRUCTURES[0].id, cowriter: cws[0].id };
+    const o = { holiday: !!song.holiday || !!(p && p.holiday), title: song.title || '', theme: pick(THEMES), angle: 0, structure: STRUCTURES[0].id, cowriter: cws[0].id };
     const draw = () => {
       const m = modal(`<h2>Finish the song</h2><div class="muted small">${esc(p.title)} · slot ${song.slot}${song.vault ? ' (vault track)' : ''}. Your choices and your songwriting skill (${Math.round(S.skills.write)}) set its quality.</div>
         <div class="lbl">Title</div><div class="row"><input class="txt" id="sgT" maxlength="50" placeholder="Name your song" value="${esc(o.title)}"><button class="btn ghost small" id="sgGen">Idea</button></div>
+        <div class="lbl">Holiday song</div><div class="opts"><button class="opt sghol${o.holiday ? ' on' : ''}">🎄 ${o.holiday ? 'Yes, a holiday song' : 'Make it a holiday song'}<small>Comes back every November and December, however old it gets. Quiet the rest of the year.</small></button></div>
         <div class="lbl">What it's about</div><div class="opts">${THEMES.map(t => `<button class="opt sgth${o.theme === t ? ' on' : ''}" data-v="${t}">${t}</button>`).join('')}</div>
         <div class="lbl">The hook</div><div class="opts">${angles.map((a, i) => `<button class="opt sga${o.angle === i ? ' on' : ''}" data-i="${i}" style="flex:1 1 100%">${esc(a.t)}<small>${a.k} · your gut says ${'★'.repeat(a.stars)}${'☆'.repeat(5 - a.stars)}</small></button>`).join('')}</div>
         <div class="lbl">Structure</div><div class="opts">${STRUCTURES.map(s => `<button class="opt sgs${o.structure === s.id ? ' on' : ''}" data-v="${s.id}">${s.name}<small>+${s.q} quality</small></button>`).join('')}</div>
@@ -264,12 +265,14 @@ export function songModal(song) {
       const keep = () => { o.title = $('sgT').value; };
       $('sgGen').onclick = () => { $('sgT').value = genTitle(); };
       m.querySelectorAll('.sgth').forEach(b => b.onclick = () => { keep(); o.theme = b.dataset.v; draw(); });
+      m.querySelector('.sghol').onclick = () => { keep(); o.holiday = !o.holiday; draw(); };
       m.querySelectorAll('.sga').forEach(b => b.onclick = () => { keep(); o.angle = +b.dataset.i; draw(); });
       m.querySelectorAll('.sgs').forEach(b => b.onclick = () => { keep(); o.structure = b.dataset.v; draw(); });
       m.querySelectorAll('.sgc').forEach(b => b.onclick = () => { keep(); o.cowriter = b.dataset.v; draw(); });
       $('sgGo').onclick = () => {
         keep(); if (!o.title.trim()) o.title = genTitle();
         const a = angles[o.angle];
+        G.setHoliday(song, o.holiday);
         const q = G.finishWriting(song, { title: o.title, theme: o.theme, angle: a.t, angleQ: a.q, structure: STRUCTURES.find(s => s.id === o.structure), cowriter: o.cowriter });
         closeModal(); toast(`"${song.title}" is written. Writing quality ${q}`, q >= 70 ? 'good' : ''); app.stage.artist.setAnim(q >= 70 ? 'cheer' : 'think'); res();
       };

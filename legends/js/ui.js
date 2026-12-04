@@ -1,6 +1,6 @@
 // HUD and the right-hand panels (Option B layout).
 import * as G from './game.js';
-import { ACTS, apps } from './world.js';
+import { ACTS, apps, genreName } from './world.js';
 import * as SFX from './sfx.js';
 import { VERSION } from './version.js';
 import { SKINS, HAIR_STYLES, TOPS, BOTTOMS, SHOES, HATS } from './avatar.js';
@@ -219,6 +219,12 @@ function pStudio(body) {
         <div class="prog three"><i><b style="width:${pr.w / pr.n * 100}%"></b></i><i><b style="width:${pr.r / pr.n * 100}%;background:#b07cff"></b></i><i><b style="width:${pr.m / pr.n * 100}%;background:var(--good)"></b></i></div>
         <div class="row sb small muted"><span>Written ${pr.w}/${pr.n}</span><span>Recorded ${pr.r}/${pr.n}</span><span>Mixed ${pr.m}/${pr.n}</span><span>Avg quality <b style="color:var(--ink)">${Math.round(pr.q)}</b></span></div>
         ${b ? `<div class="small" style="margin-top:6px;color:${b > days ? 'var(--bad)' : 'var(--dim)'}">About ${b} studio days of work left${b > days ? ' — you will miss this unless you change something.' : '.'}</div>` : ''}
+        ${(() => { const f = G.forecast(p), g = G.projGenre(p), gm = G.genreMult(p); return `<div class="fcast"><div class="row sb"><b>Forecast</b><span class="muted small">${Math.round(f.done * 100)}% finished · ${f.done < .5 ? 'rough guess' : f.done < .9 ? 'getting clearer' : 'confident'}</span></div>
+          <div class="stats3"><div><b>${G.fmtN(f.lo)}–${G.fmtN(f.hi)}</b><small>first-week units</small></div><div><b class="${f.profit >= 0 ? 'pos' : 'neg'}">${G.fmtM(f.profit)}</b><small>first-year profit</small></div><div><b>+${G.fmtN(f.fans)}</b><small>new fans</small></div></div>
+          <div class="muted small">${esc(f.outlook)}</div>
+          <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn ghost small gen" data-p="${p.id}">Genre: ${esc(genreName(g))} ${gm > 1.02 ? '▲' : gm < .98 ? '▼' : ''}</button>
+          ${p.type !== 'single' ? `<button class="btn ghost small roll" data-p="${p.id}">${p.rollout ? 'Rollout: ' + esc(G.ROLL_STYLES[p.rollout.style].name) : 'Plan the rollout'}</button>` : ''}
+          <button class="btn ghost small fcd" data-p="${p.id}">Full forecast</button></div></div>`; })()}
         <div class="lbl muted small" style="margin-top:8px">Producer</div>
         <div class="opts">${G.availableProducers().map(x => `<button class="opt prod${p.producer === x.id ? ' on' : ''}" data-p="${p.id}" data-x="${x.id}">${esc(x.name)}<small>${x.cost ? G.fmtM(x.cost * (S.mode === 'legend' ? 1 + (S.ch - 1) * .5 : 1)) + ' · ' : ''}+${x.q} mix quality · ${x.speed}x speed</small></button>`).join('')}</div>
         <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap">
@@ -238,7 +244,7 @@ function pStudio(body) {
     h += done.map(p => `<div class="card"><div class="row sb"><h3>${esc(p.title)}</h3><span>${p.cert ? `<span class="pill gold">${p.cert}</span> ` : ''}<span class="pill good">${p.rating}/100</span></span></div>
       <div class="muted small">Released ${G.D.fmt(p.relDate, { month: 'short', day: 'numeric', year: 'numeric' })} · First week ${G.fmtN(p.firstWeek)}${p.real ? ` vs real ${G.fmtN(p.real)}` : ''}${p.units ? ` · ${G.fmtN(p.units)} units so far` : ''}</div>
       ${p.fwSold != null ? `<div class="muted small">First week: ${G.fmtN(p.fwSold)} sold${p.fwStreams ? ` · ${G.fmtN(p.fwStreams)} streams` : ''}</div>` : ''}</div>`).join('');
-    h += `<div class="card"><h3>Songs (${rel.length})</h3><div class="muted small" style="margin-bottom:4px">Tap a song for its numbers on every platform.</div>${rel.map(s => `<button class="song sstat" data-s="${s.id}"><span class="ttl">${esc(s.title)}${s.single ? ' <span class="pill ice">single</span>' : ''}${s.cert ? ` <span class="pill gold">${s.cert}</span>` : ''}<small class="muted">${s.streams ? G.fmtN(s.streams) + ' streams' : G.fmtN(s.sold || 0) + ' sold'}${s.views ? ' · ' + G.fmtN(s.views) + ' views' : ''}${s.peak ? ' · peak #' + s.peak : ''}</small></span><span class="q">${s.q}</span></button>`).join('') || '<div class="muted">Nothing out yet.</div>'}</div>`;
+    h += `<div class="card"><h3>Songs (${rel.length})</h3><div class="muted small" style="margin-bottom:4px">Tap a song for its numbers on every platform.</div>${rel.map(s => `<button class="song sstat" data-s="${s.id}"><span class="ttl">${esc(s.title)}${s.holiday ? ' 🎄' : ''}${s.single ? ' <span class="pill ice">single</span>' : ''}${s.cert ? ` <span class="pill gold">${s.cert}</span>` : ''}<small class="muted">${s.streams ? G.fmtN(s.streams) + ' streams' : G.fmtN(s.sold || 0) + ' sold'}${s.views ? ' · ' + G.fmtN(s.views) + ' views' : ''}${s.peak ? ' · peak #' + s.peak : ''}</small></span><span class="q">${s.q}</span></button>`).join('') || '<div class="muted">Nothing out yet.</div>'}</div>`;
   } else if (tab === 'new') {
     const ty = panelState.nty || 'single';
     h += `<div class="card"><h3>Plan a release</h3><div class="muted small">You set the date. The masters deadline is two weeks before it.</div>
@@ -250,6 +256,10 @@ function pStudio(body) {
   body.innerHTML = h;
   on('.prod', el => { const p = S.projects.find(x => x.id === el.dataset.p), x = G.availableProducers().find(y => y.id === el.dataset.x); const cost = x.cost * (S.mode === 'legend' ? 1 + (S.ch - 1) * .5 : 1); if (p.producer !== x.id) { if (S.money < cost) return toast('Not enough money for that producer.', 'bad'); S.money -= cost; p.producer = x.id; toast(`${x.name} is on ${p.title}.`, 'good'); } });
   on('.focus', el => { S.focus = S.focus === el.dataset.p ? null : el.dataset.p; });
+  on('.gen', el => app.U4.genrePicker(S.projects.find(x => x.id === el.dataset.p)));
+  on('.roll', el => app.U4.rolloutMeeting(S.projects.find(x => x.id === el.dataset.p), true));
+  on('.fcd', el => app.U4.forecastModal(S.projects.find(x => x.id === el.dataset.p)));
+  on('.hol', el => { const s = S.songs.find(x => x.id === el.dataset.s); G.setHoliday(s, !s.holiday); toast(s.holiday ? `"${s.title || 'This song'}" is now a holiday song.` : 'No longer a holiday song.'); });
   on('.cut', el => { const p = S.projects.find(x => x.id === el.dataset.p); const s = G.projSongs(p).filter(x => !x.cut && x.m < 100).sort((a, b) => a.w + a.r - b.w - b.r)[0]; if (s) { s.cut = true; p.cut++; toast(`Cut a song from ${p.title}.`); } });
   on('.push', el => { const p = S.projects.find(x => x.id === el.dataset.p); const r = G.doRelease(p, 'delay'); p.due = G.D.add(p.due, 14); toast(`${p.title} moved to ${G.D.fmt(r.date)}.`, 'bad'); });
   on('.sstat', el => { const x = S.songs.find(y => y.id === el.dataset.s); if (x) app.U2.songStats(x); });
@@ -269,6 +279,7 @@ function songRow(s) {
   const state = s.m >= 100 ? 'mixed' : s.r >= 100 ? 'recorded' : s.w >= 100 ? 'written' : s.w > 0 ? Math.round(s.w) + '% written' : 'not started';
   return `<div class="song${next ? ' next' : ''}"><span class="n">${s.slot}</span><span class="ttl">${s.title ? esc(s.title) : `<span class="muted">${s.vault ? 'Vault track' : 'Untitled'}</span>`}<small class="muted">${state}</small></span>
     <span class="dots">${st.map(x => `<i class="${x ? 'on' : ''}"></i>`).join('')}</span><span class="q">${s.w >= 100 ? G.songQ(s) : ''}</span>
+    <button class="hol small${s.holiday ? '' : ' muted'}" data-s="${s.id}" aria-label="Holiday song" style="opacity:${s.holiday ? 1 : .35}">🎄</button>
     <button class="ren muted small" data-s="${s.id}" aria-label="Name this song">✎</button>
     ${s.w < 100 && p && p.status === 'open' ? `<button class="btn small ${next ? '' : 'ghost'} pick" data-s="${s.id}">${next ? '★ Next' : 'Write next'}</button>` : ''}</div>`;
 }
@@ -426,6 +437,10 @@ function pCareer(body) {
     h += `<div class="card"><div class="row sb"><h3>Fan pulse</h3><b style="color:${mood[1]}">${mood[0]}</b></div>
       <div class="muted small">How your fans changed each week (the last ${L.length || 0} weeks). Taller bars are bigger swings.</div>
       <div class="pulse">${L.map(l => `<i class="${l.pct >= 0 ? 'up' : 'dn'}${l.tier === 'viral' ? ' vir' : ''}" style="height:${Math.max(3, Math.abs(l.pct) / max * 50)}px" title="${G.D.fmt(l.d)}: ${(l.pct * 100).toFixed(1)}%"></i>`).join('') || '<span class="muted small">Play a week to see it.</span>'}</div></div>
+      ${(() => { const P = G.fanProjection(), mx = Math.max(P.now, ...P.points.map(x => x.fans)); const up = S.projects.filter(p => p.status === 'open' && p.release && p.type !== 'single');
+        return `<div class="card"><h3>Projections</h3><div class="muted small">Where your fans are heading at this pace${up.length ? ', counting your upcoming releases' : ''}. Average week lately: <b class="${P.weekly >= 0 ? 'pos' : 'neg'}">${P.weekly >= 0 ? '+' : ''}${(P.weekly * 100).toFixed(2)}%</b></div>
+        <div class="proj">${[{ months: 0, fans: P.now }, ...P.points].map(x => `<div><i style="height:${Math.max(6, x.fans / mx * 70)}px" class="${x.months ? '' : 'now'}"></i><b>${G.fmtN(x.fans)}</b><small>${x.months ? 'in ' + x.months + ' mo' : 'now'}</small></div>`).join('')}</div>
+        ${up.map(p => { const f = G.forecast(p); return `<div class="kv small"><span>${esc(p.title)} · ${G.D.fmt(p.release)}</span><b>${G.fmtN(f.units)} units · ${G.fmtM(f.profit)} · +${G.fmtN(f.fans)} fans</b></div>`; }).join('')}</div>`; })()}
       <div class="card"><h3>What moves your fans</h3><div class="muted small" style="line-height:1.5">Strong recent songs, high hype and staying busy (posts, shows, interviews, opportunities) make good weeks likelier, and sometimes a viral moment that grows bigger every week. Long quiet stretches, low mood and weak songs bring losses. Meeting fans softens bad weeks.</div></div>
       ${L.filter(l => l.why).slice(-8).reverse().map(l => `<div class="card row sb"><div><b>${esc(l.why)}</b><div class="muted small">Week of ${G.D.fmt(l.d)}</div></div><b class="${l.pct >= 0 ? 'pos' : 'neg'}">${l.pct >= 0 ? '+' : '−'}${Math.abs(l.pct * 100).toFixed(1)}%</b></div>`).join('')}`;
   } else if (tab === 'score') {
