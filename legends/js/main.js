@@ -11,8 +11,9 @@ import * as U5 from './ui5.js';
 import * as U6 from './ui6.js';
 import * as CH from './charts.js';
 import * as EX from './extras.js';
+import * as FB from './fanbase.js';
 
-const app = window.app = { G, UI, U2, U3, U4, U5, U6, CH, EX, busy: false, stopReq: false };
+const app = window.app = { G, UI, U2, U3, U4, U5, U6, CH, EX, FB, busy: false, stopReq: false };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 function boot() {
@@ -117,6 +118,7 @@ app.handleBeats = async function (beats, fast) {
     else if (b.ceremony) { await U5.ceremony(b.ceremony); dayMs = 200; }
     else if (b.clash) { await U5.clash(b.clash); }
     else if (b.leak) { await U6.leak(b.leak); }
+    else if (b.egg) { if (fast) { app.FB.plantEgg(b.egg, 'post', 'medium'); UI.toast(`🥚 Your team planted an Easter egg for ${b.egg.title}.`); } else await U6.egg(b.egg); }
     else if (b.premiere) { if (fast) UI.toast(`The "${b.premiere.song.title}" video premieres${b.premiere.day1 ? `: ${G.fmtN(b.premiere.day1)} views in a day` : ` on ${b.premiere.where}`}`, 'good'); else { await U2.premiereEvent(b.premiere); dayMs = 200; } }
     else if (b.show && b.show.performed) { await U3.showResult(b.show); dayMs = 200; }
     else if (b.show) {

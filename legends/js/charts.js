@@ -3,6 +3,7 @@
 // Your Hot 100 position matches the game's older ranking curve, so balance is unchanged.
 import * as G from './game.js';
 import { genreTrend, genreParent, genresIn } from './world.js';
+import * as FB from './fanbase.js';
 
 const R = Math.random, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), pick = a => a[R() * a.length | 0];
 const r2 = v => Math.round(v * 100) / 100;
@@ -184,7 +185,7 @@ function chartNews(mine, out) {
   const big = [];
   for (const { c, e } of mine) {
     const [k, lw, , wks, r] = e, t = nm(k), cn = chartName(c);
-    if (r === 1 && (lw !== 1)) big.push(`"${t}" hits No. 1 on the ${cn}`);
+    if (r === 1 && (lw !== 1)) { big.push(`"${t}" hits No. 1 on the ${cn}`); if (c === 'hot100' || c === 'bb200') FB.react('no1', t, 2); }
     else if (c === 'hot100' && e.debut && r <= 40) big.push(`"${t}" debuts at No. ${r} on the Hot 100`);
     else if (c === 'bb200' && e.debut && r <= 10) big.push(`${t} debuts at No. ${r} on the Billboard 200`);
     else if (c === 'hot100' && e.newPk && r <= 10) big.push(`"${t}" climbs to a new peak of No. ${r} on the Hot 100`);

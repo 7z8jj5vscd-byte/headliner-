@@ -1,6 +1,7 @@
 // Release extras: editions, features, remixes, deluxe editions and leaks.
 import * as G from './game.js';
 import * as EX from './extras.js';
+import * as FB from './fanbase.js';
 import { genreName } from './world.js';
 import { esc, toast, render } from './ui.js';
 import * as SFX from './sfx.js';
@@ -66,5 +67,24 @@ export function leak(info) {
       <div class="muted small" style="margin-bottom:8px">A finished song from ${esc(p.title)} is all over the internet. What do you do?</div>
       <div style="display:flex;flex-direction:column;gap:6px">${opts.map(o => `<button class="opt lko" data-k="${o.id}" style="text-align:left"><b>${esc(o.name)}</b><small>${esc(o.desc)}</small></button>`).join('')}</div>`);
     m.querySelectorAll('.lko').forEach(b => b.onclick = () => { const msg = EX.handleLeak(p, s, b.dataset.k); close(); toast(msg, b.dataset.k === 'drop' ? 'good' : ''); render(); res(); });
+  });
+}
+
+// Plant an Easter egg during a tease rollout.
+export function egg(p) {
+  const y = G.D.year(G.state().date), spots = FB.EGG_SPOTS.filter(x => x.ok(y));
+  let spot = spots[0].id;
+  return new Promise(res => {
+    const draw = () => {
+      const m = modal(`<div class="muted small">${esc(p.title)} · out ${G.D.fmt(p.release)}</div><h2>🥚 Plant an Easter egg</h2>
+        <div class="muted small" style="margin-bottom:8px">You're teasing the album. Hide a clue and see if fans crack it. Superfans make it likelier.</div>
+        <div class="lbl">Where</div><div class="opts">${spots.map(x => `<button class="opt egs${spot === x.id ? ' on' : ''}" data-k="${x.id}">${esc(x.name)}</button>`).join('')}</div>
+        <div class="lbl">How hard</div><div style="display:flex;flex-direction:column;gap:6px">${FB.EGG_LEVELS.map(l => `<button class="opt egl" data-k="${l.id}" style="text-align:left"><b>${esc(l.name)}</b><small>${esc(l.desc)} About ${Math.round(Math.min(.97, l.p + FB.seg().s) * 100)}% chance · +${l.hype} hype</small></button>`).join('')}</div>
+        <button class="btn ghost" id="egX" style="width:100%;margin-top:10px">Not this time</button>`);
+      m.querySelectorAll('.egs').forEach(b => b.onclick = () => { spot = b.dataset.k; draw(); });
+      m.querySelectorAll('.egl').forEach(b => b.onclick = () => { FB.plantEgg(p, spot, b.dataset.k); close(); toast('Planted. Now wait and watch the fan theories roll in.', 'good'); render(); res(); });
+      $('egX').onclick = () => { close(); res(); };
+    };
+    draw();
   });
 }

@@ -4,6 +4,7 @@ import { TOUR_LOOKS } from './tourlooks.js';
 import * as CH from './charts.js';
 import * as AW from './awards.js';
 import * as EX from './extras.js';
+import * as FB from './fanbase.js';
 import { ACTS, FESTIVALS, AWARD_SHOWS, BRANDS, FILMS, TV_SHOWS, FAN_LINES, CRITIC_LINES, apps, platforms, HIST_GENRE, genreTrend, genreParent, genresIn, genreName } from './world.js';
 
 // The active Legend. CHAPTERS is a live binding, so importers always see the current artist's chapters.
@@ -119,8 +120,8 @@ function fanSwing(out) {
     } else if (r > .6) { g = between(.02, .045); tier = 'up2'; why = pick(song ? [`Critics rave about "${song}"`, `A big playlist adds "${song}"`, `"${song}" is all over ${place}`] : ['Word of mouth after your shows', `Your posts are catching on with ${soc}`]); }
     else if (r > .15) { g = between(.004, .016); tier = 'up'; why = 'New listeners are finding your music'; }
     else if (r > -.2) { g = between(-.003, .003); tier = 'flat'; }
-    else if (r > -.68) { g = -between(.004, .016); tier = 'down'; why = mo.quiet > 16 ? 'Fans drift off while things are quiet' : S.mood < 30 ? 'You seem worn out, and fans notice' : pick([song ? `A lukewarm review of "${song}"` : 'A lukewarm review', 'Fans move on to a new act this week']); }
-    else { g = -between(.025, .06) * (S.loyal > 0 ? .5 : 1); tier = 'down2'; why = mo.quiet > 40 ? 'Fans think you\'ve disappeared' : pick([`An old interview resurfaces and fans are upset`, `A rumor spreads on ${soc}`, song ? `"${song}" gets panned` : 'A bad review spreads', `A messy moment on ${place} goes around`]); news(`Bad week for ${S.name}: ${why.toLowerCase()}`); }
+    else if (r > -.68) { g = -between(.004, .016) * FB.loyalty(); tier = 'down'; why = mo.quiet > 16 ? 'Fans drift off while things are quiet' : S.mood < 30 ? 'You seem worn out, and fans notice' : pick([song ? `A lukewarm review of "${song}"` : 'A lukewarm review', 'Fans move on to a new act this week']); }
+    else { g = -between(.025, .06) * (S.loyal > 0 ? .5 : 1) * FB.loyalty(); tier = 'down2'; why = mo.quiet > 40 ? 'Fans think you\'ve disappeared' : pick([`An old interview resurfaces and fans are upset`, `A rumor spreads on ${soc}`, song ? `"${song}" gets panned` : 'A bad review spreads', `A messy moment on ${place} goes around`]); news(`Bad week for ${S.name}: ${why.toLowerCase()}`); }
   }
   if (S.loyal > 0) S.loyal--;
   const n = swingFans(g);
@@ -202,7 +203,7 @@ function resolveOpp(o, ci = 0) {
   S.energy = clamp(S.energy - (T.energy || 0), 0, 100);
   if (T.mood) S.mood = clamp(S.mood + T.mood, 0, 100);
   if (T.hype) S.hype = clamp(S.hype + T.hype, 0, 100);
-  if (T.loyal) S.loyal = Math.max(S.loyal || 0, T.loyal);
+  if (T.loyal) { S.loyal = Math.max(S.loyal || 0, T.loyal); FB.event('meetup', 5); }
   if (T.skillUp) S.skills[T.skillUp[0]] = Math.min(100, S.skills[T.skillUp[0]] + T.skillUp[1]);
   // skills tilt the odds: a strong skill makes the good outcomes likelier
   const tilt = T.skill ? (S.skills[T.skill] - 50) / 100 : 0;
@@ -800,7 +801,7 @@ function doFixed(info, out) {
     S.money += money; t.revenue += money; t.ratingSum += rating; sh.done = true; sh.rating = rating; sh.att = att;
     S.energy = clamp(S.energy - 22, 0, 100); S.skills.stage = Math.min(100, S.skills.stage + .25); S.totals.shows++;
     const f = addFans(att * (t.kind === 'opener' ? .015 : .03) * (rating / 70));
-    S.hype = clamp(S.hype + .8, 0, 100);
+    S.hype = clamp(S.hype + .8, 0, 100); FB.event('show', rating / 80); if (R() < .25) FB.react('show', sh.city, 1);
     if (night.firsts.length) addFans(att * .004 * night.firsts.length);
     out.push({ show: { tour: t, sh, city: sh.city, venue: sh.venue, rating, att, cap, money, fans: f, firsts: night.firsts, performed: night.performed, perf: night.perf } });
     if (t.shows.every(x => x.done) && t.farewell) out.push({ farewellDone: true });
@@ -868,9 +869,11 @@ export function doRelease(p, how) { // how: 'full' | 'cut' | 'delay'
   { const gm = genreMult(p) * rolloutMult(p); units = Math.round(units * gm); perf *= gm; } // genre and rollout plan
   if (p.type === 'deluxe') { units = Math.round(units * .3); const par = S.projects.find(x => x.id === p.parent); if (par) par.revive = D.add(S.date, 35); }
   if (p.leakHit) { units = Math.round(units * p.leakHit); perf *= p.leakHit; }
+  if (p.type !== 'single') { const k = FB.firstWeekMult(); units = Math.round(units * k); perf *= k; } // superfans show up in week one
   let edNote = null; if (p.type !== 'single') { const e = EX.editionsAtRelease(p, units); perf *= e.units / Math.max(1, units); units = e.units; edNote = e.note && { toast: e.note, bad: e.bad }; }
   { const c = S.mode === 'rise' && CH.clashFor(p); if (c) { units = Math.round(units * (c.size > 4 ? .85 : .92)); news(`${p.title} goes head to head with ${c.artist}'s ${c.title}`); } }
-  p.genre = projGenre(p); S.subgenre = p.genre; S.genre = genreParent(p.genre);
+  const prevG = S.subgenre || S.genre; p.genre = projGenre(p); S.subgenre = p.genre; S.genre = genreParent(p.genre);
+  if (p.type !== 'single' && prevG && genreFit(prevG, p.genre) <= .9) { FB.event('genreSwitch'); FB.react('genre', genreName(p.genre).toLowerCase(), 2); }
   if (p.quietDrop) S.hype = clamp(S.hype + 25, 0, 100);
   const rating = Math.round(clamp(avgQ + (R() - .5) * 10 - (how === 'cut' ? 6 : 0), 20, 99));
   p.firstWeek = units; p.rating = rating; p.perf = perf;
@@ -889,6 +892,7 @@ export function doRelease(p, how) { // how: 'full' | 'cut' | 'delay'
   const f = addFans(units * (S.mode === 'legend' ? .6 : 1.2) * (rating / 75));
   S.hype = clamp(S.hype + 25, 0, 100);
   const tier = rating >= 85 ? 'great' : rating >= 72 ? 'good' : rating >= 58 ? 'meh' : 'bad';
+  if (p.type !== 'single') { if (rating >= 85) FB.event('greatRelease'); else if (rating < 60) FB.event('weakRelease'); FB.react(rating >= 70 ? 'release' : 'releaseMeh', p.title, 3); }
   news(`${p.title} debuts with ${fmtN(units)} first-week units. Critics: "${pick(CRITIC_LINES[tier])}"`);
   const era = startEra(p);
   return { units, real: p.real, perf, rating, avgQ: Math.round(avgQ), ptsFW, ptsQ, money, fans: f, cut: p.cut, era, review: pick(CRITIC_LINES[tier]), edNote };
@@ -1007,7 +1011,7 @@ export function forecast(p, plan = p.rollout) {
   let units;
   if (S.mode === 'legend' && p.real) units = p.real * (.45 + .55 * avgQ / 75) * (.7 + .3 * hype / 60) * (.6 + .4 * clamp(fans() / histFans(), .3, 2));
   else units = fans() * .035 * (avgQ / 70) * (.6 + hype / 100) * (p.type === 'single' ? .25 : 1);
-  units *= genreMult(p) * rolloutMult(p, plan) * (p.promoBoost || 1) * (p.type === 'deluxe' ? .3 : 1) * (p.type !== 'single' ? EX.editionOf(p).mult : 1);
+  units *= genreMult(p) * rolloutMult(p, plan) * (p.promoBoost || 1) * (p.type === 'deluxe' ? .3 : 1) * (p.type !== 'single' ? EX.editionOf(p).mult * FB.firstWeekMult() : 1);
   const price = S.date < '2015' ? 6 : 3, revenue = units * price, firstYear = units * price * 2.2;
   const costs = { producer: Math.round(producerFor(p).cost * (S.mode === 'legend' ? 1 + (S.ch - 1) * .5 : 1)), rollout: rolloutCost(p, plan), promo: p.promo && PROMOS[p.promo].cost ? promoCost(p) : 0 };
   const cost = costs.producer + costs.rollout + costs.promo, spread = .3 - done * .18;
@@ -1206,6 +1210,7 @@ function weekly(out) {
   for (const p of S.projects) if (p.status === 'open' && p.type !== 'single' && !p.clashW && p.release && D.diff(S.date, p.release) <= 56 && D.diff(S.date, p.release) > 3) { const c = CH.clashFor(p); if (c) { p.clashW = true; out.push({ clash: { p, c } }); } }
   AW.weekly(out);
   EX.weekly(out);
+  FB.weekly(); FB.eggWeekly(out);
   S.catalogPlays = total;
   const T = metric === 'sales' ? 6e5 : 3e8, paid = total <= T ? total : T + (total - T) * (metric === 'sales' ? .08 : .2); // huge catalogs: most of it is old songs at low rates
   const royalty = paid * (metric === 'sales' ? .9 : .004) * (S.mode === 'rise' ? (S.label ? .7 : S.ownLabel ? 1.25 : 1) : 1);

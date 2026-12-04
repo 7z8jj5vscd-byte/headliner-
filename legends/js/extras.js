@@ -1,6 +1,7 @@
 // Release extras: special editions and merch, featured artists, remixes, deluxe editions and leaks.
 import * as G from './game.js';
 import * as CH from './charts.js';
+import * as FB from './fanbase.js';
 
 const R = Math.random, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), pick = a => a[R() * a.length | 0];
 const S = () => G.state();
@@ -25,7 +26,7 @@ export function setEditions(p, k) {
 export function editionsAtRelease(p, units) {
   const e = editionOf(p); if (!e.k) return { units, note: null };
   units = Math.round(units * e.mult);
-  if (R() < e.risk) { const s = S(); s.hype = clamp(s.hype - 8, 0, 100); const n = G._x.swingFans(-.02); G.news(`Fans call out the ${e.name.toLowerCase()} for ${p.title}`); return { units: Math.round(units * .96), note: `Fans are annoyed by all the versions of ${p.title}. ${G.fmtN(n)} fans.`, bad: true }; }
+  if (R() < e.risk) { const s = S(); s.hype = clamp(s.hype - 8, 0, 100); const n = G._x.swingFans(-.02); G.news(`Fans call out the ${e.name.toLowerCase()} for ${p.title}`); FB.event('cashGrab'); FB.react('editions', p.title, 2); return { units: Math.round(units * .96), note: `Fans are annoyed by all the versions of ${p.title}. ${G.fmtN(n)} fans.`, bad: true }; }
   return { units, note: `${e.name} helped the first week.` };
 }
 
@@ -46,6 +47,7 @@ export function addFeature(s, o) {
   s.feat = { a: o.a, name: o.name, k: o.reach, g: o.g, cross: o.cross };
   if (s.qw) s.qw = clamp(s.qw + qd, 1, 100); if (s.q) s.q = clamp(s.q + qd, 1, 100);
   if (s.title && !/\(feat\./.test(s.title)) s.title += ` (feat. ${o.name})`;
+  FB.react('feature', o.name, 1);
   return qd;
 }
 
@@ -104,6 +106,7 @@ export function leakOptions(p) {
 }
 export function handleLeak(p, s, id) {
   const st = S();
+  FB.react('leak', s.title || 'the song', 2);
   if (id === 'drop') { s.single = true; s.released = true; s.relDate = st.date; st.hype = clamp(st.hype + 10, 0, 100); p.leakHit = .98; G.news(`${st.name} drops "${s.title}" after it leaks`); return `"${s.title}" is out now. Fans are thrilled.`; }
   if (id === 'scrap') { const t = s.title; Object.assign(s, { title: '', w: 0, r: 0, m: 0, qw: 0, qr: 0, qm: 0, q: 0, stage: 'idea', feat: null }); G.news(`${st.name} scraps a leaked song`); return `"${t}" is scrapped. A fresh song slot is waiting in the Studio.`; }
   if (id === 'early') { G.moveRelease(p, -7); return `${p.title} now comes out ${G.D.fmt(p.release)}.`; }

@@ -3,6 +3,7 @@
 // Go to the show (red carpet, maybe a performance) or watch from home and get the results.
 import * as G from './game.js';
 import * as CH from './charts.js';
+import * as FB from './fanbase.js';
 
 const R = Math.random, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), pick = a => a[R() * a.length | 0];
 const S = () => G.state();
@@ -166,7 +167,8 @@ export function resolve(key, o = {}) {
     n.won = won; n.winner = won ? n.mine : pick(n.others);
     if (won) { s.trophies.push({ name: n.cat, show: c.short, date: c.date }); pts(s.mode === 'legend' ? 20 : 60); G._x.addFans(G.fans() * (s.mode === 'legend' ? .008 : .02)); out.wins.push(n.cat); }
   }
-  if (out.wins.length) G.news(`${s.name} wins ${out.wins.length > 1 ? out.wins.length + ' awards' : out.wins[0]} at the ${c.short}`);
+  if (out.wins.length) { G.news(`${s.name} wins ${out.wins.length > 1 ? out.wins.length + ' awards' : out.wins[0]} at the ${c.short}`); FB.event('award', out.wins.length); FB.react('award', out.wins[0], 2); }
+  else if (R() < .6) FB.react('snub', c.short, 2);
   c.res = out; return out;
 }
 // Shows you didn't go to resolve on the night.
