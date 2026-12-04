@@ -14,8 +14,11 @@ import * as EX from './extras.js';
 import * as FB from './fanbase.js';
 import * as CR from './crew.js';
 import * as U7 from './ui7.js';
+import * as U8 from './ui8.js';
+import * as BZ from './business.js';
+import * as SFX from './sfx.js';
 
-const app = window.app = { G, UI, U2, U3, U4, U5, U6, U7, CH, EX, FB, CR, busy: false, stopReq: false };
+const app = window.app = { G, UI, U2, U3, U4, U5, U6, U7, U8, CH, EX, FB, CR, BZ, busy: false, stopReq: false };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 function boot() {
@@ -31,7 +34,7 @@ function boot() {
   addEventListener('pointermove', e => { if (lx === null) return; stage.dragV = (e.clientX - lx) * .008; lx = e.clientX; });
   addEventListener('pointerup', () => { lx = null; stage.dragging = false; });
   addEventListener('resize', () => stage.setFrame(stage.frameMode || 'side'));
-  UI.init(app); U2.init(app); U3.init(app); U4.init(app); U5.init(app); U6.init(app); U7.init(app);
+  UI.init(app); U2.init(app); U3.init(app); U4.init(app); U5.init(app); U6.init(app); U7.init(app); U8.init(app);
   setTimeout(() => { const l = document.getElementById('loading'); l.style.opacity = 0; setTimeout(() => l.remove(), 600); window.__ready = true; }, 400);
   U2.titleScreen();
   U2.versionOnBoot();
@@ -115,8 +118,8 @@ app.handleBeats = async function (beats, fast) {
     else if (b.release) { await U2.releaseFlow(b.release); dayMs = 200; }
     else if (b.promo) { await U2.promoModal(b.promo); }
     else if (b.rollout) { await U4.rolloutMeeting(b.rollout); }
-    else if (b.charts) { if (fast || S.settings.chartDay === false) UI.toast('📈 ' + b.charts.lines[0] + (b.charts.lines.length > 1 ? ` (+${b.charts.lines.length - 1} more)` : ''), 'good'); else await U5.chartDay(b.charts); }
-    else if (b.noms) { await U5.nominations(b.noms); }
+    else if (b.charts) { if (fast || S.settings.chartDay === false) SFX.play('up'); if (fast || S.settings.chartDay === false) UI.toast('📈 ' + b.charts.lines[0] + (b.charts.lines.length > 1 ? ` (+${b.charts.lines.length - 1} more)` : ''), 'good'); else await U5.chartDay(b.charts); }
+    else if (b.noms) { SFX.play('chime'); await U5.nominations(b.noms); }
     else if (b.ceremony) { await U5.ceremony(b.ceremony); dayMs = 200; }
     else if (b.clash) { await U5.clash(b.clash); }
     else if (b.leak) { await U6.leak(b.leak); }
@@ -126,7 +129,7 @@ app.handleBeats = async function (beats, fast) {
     else if (b.show) {
       const t = b.show.tour, first = t.shows.filter(x => x.done).length === 1;
       if (!fast && (first || b.show.rating >= 92 || t.shows.filter(x => x.done).length % 12 === 0)) await U2.showNight(b.show);
-      else { app.stage.setCrowdEnergy(b.show.rating / 100); UI.setNow(null, `${b.show.city}: ${b.show.rating}% rating · ${G.fmtN(b.show.att)} people · ${G.fmtM(b.show.money)}`); }
+      else { app.stage.setCrowdEnergy(b.show.rating / 100); if (!fast) SFX.play('drum'); UI.setNow(null, `${b.show.city}: ${b.show.rating}% rating · ${G.fmtN(b.show.att)} people · ${G.fmtM(b.show.money)}`); }
     }
     else if (b.gig) { await U2.gigEvent(b.gig); dayMs = 200; }
     else if (b.post) U2.autoPost();

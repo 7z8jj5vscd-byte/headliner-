@@ -94,7 +94,8 @@ function renderMenu() {
       tile('charts', 'Billboard & streaming', 'Charts', (() => { const e = app.U5 && G.state().cs ? app.U5.topLine() : ''; return e || 'Hot 100, Billboard 200 and more'; })()),
       tile('career', 'Calendar & score', 'Career', `Score ${Math.round(S.score)}${S.trophies.length ? ' · ' + S.trophies.length + ' 🏆' : ''}`),
       tile('phone', apps(y).phone === 'flip' ? 'Flip phone' : apps(y).phone === 'desk' ? 'Front desk' : 'Phone', apps(y).phone === 'desk' ? 'Office' : 'Phone', `${unread ? unread + ' unread · ' : ''}${apps(y).social}, Mail, ${apps(y).stream}`, false, unread),
-      tile('you', 'Skills & look', 'You', `Write ${Math.round(S.skills.write)} · Vocals ${Math.round(S.skills.vocal)}`),
+      tile('you', 'Skills, team & look', 'You', `Write ${Math.round(S.skills.write)} · Vocals ${Math.round(S.skills.vocal)}`),
+      ...(S.mode === 'rise' ? [tile('biz', 'Label · deals · products', 'Business', S.ownLabel ? `${esc(S.ownLabel.name)} · ${(S.biz && S.biz.roster.length) || 0} artists` : `${(S.biz && S.biz.deals.length) || 0} deals`)] : []),
     ].join('');
     $('menu').querySelectorAll('.tile').forEach(el => el.onclick = () => el.dataset.p === 'phone' ? app.U2.openPhone() : openPanel(el.dataset.p));
   }
@@ -134,7 +135,7 @@ function renderPanel() {
   const body = $('pBody'); if (!body) return;
   const keep = body.scrollTop;
   $('pTabs').innerHTML = ''; $('pExtra').innerHTML = '';
-  ({ week: pWeek, studio: pStudio, live: pLive, career: pCareer, you: pYou, charts: b => app.U5.panel(b) }[panel] || (() => { }))(body);
+  ({ week: pWeek, studio: pStudio, live: pLive, career: pCareer, you: pYou, charts: b => app.U5.panel(b), biz: b => { $('pTitle').textContent = 'Business'; app.U8.business(b, panelState); } }[panel] || (() => { }))(body);
   body.scrollTop = keep;
 }
 const on = (sel, fn) => document.querySelectorAll(sel).forEach(el => el.onclick = e => { e.stopPropagation(); fn(el, e); render(); });
@@ -319,7 +320,7 @@ function pLive(body) {
         ${head ? step('show', 'Choreography, band & costumes', t.band >= 6, `${G.CHOREO[t.choreo].name} · band of ${t.band} · ${t.dancers} dancers · ${t.costumes} costume changes`) : ''}
         ${step('setlist', 'Setlist', t.setlist.length >= r.needSet, `${t.setlist.length} songs · flow ${Math.round(fl.score * 100)}%`)}
         ${step('reh', 'Rehearsal schedule', t.rehDone + G.planRehearsals(t).length >= G.rehNeed(t), `${t.rehDone}/${G.rehNeed(t)} done · ${G.planRehearsals(t).length} on the calendar`)}
-        ${head ? step('open', 'Opening act', t.opener !== undefined && t.opener !== null, t.opener >= 0 ? G.openerOptions(t)[t.opener].name : t.opener === -1 ? 'No opener' : 'Not chosen') : ''}
+        ${head ? step('open', 'Opening act', t.opener !== undefined && t.opener !== null, t.opener >= 0 ? (G.openerOptions(t)[t.opener] || { name: 'No opener' }).name : t.opener === -1 ? 'No opener' : 'Not chosen') : ''}
         ${head ? step('extra', 'Merch & guest stars', true, `${app.CR.MERCH[app.CR.merchOf(t)].name} · ${app.CR.GUESTS[t.guests || 0].name.toLowerCase()}`) : ''}</div>`;
       h += `<div class="card"><div class="kv"><span>Play each show yourself</span><button class="btn ghost small" id="lvPerf">${S.settings.perform !== false && !t.autoRest ? 'On' : 'Off'}</button></div><div class="muted small">Before every show you pick costume variants${G.surpriseSlots(t) ? ' and surprise songs' : ''}, then perform it or let it play out.</div></div>`;
       if (head) h += `<div class="card"><h3>Money</h3><div class="kv"><span>Production spent</span><b>${money(G.stageCostAll(t))}</b></div><div class="kv"><span>Ticket price</span><span><button class="btn ghost small st" data-k="price" data-d="-10">−</button> <b>$${t.price}</b> <button class="btn ghost small st" data-k="price" data-d="10">+</button></span></div>
@@ -414,7 +415,8 @@ function pLive(body) {
 function pCareer(body) {
   const S = G.state();
   $('pTitle').textContent = 'Career';
-  const tab = tabs([['cal', 'Calendar'], ['fans', 'Fans'], ['dl', 'Deadlines'], ['score', 'Score'], ['trophy', 'Trophies'], ...(S.mode === 'rise' ? [['legacy', 'Legacy']] : []), ['news', 'News']], 'ct');
+  const tab = tabs([['cal', 'Calendar'], ['year', 'Year'], ['fans', 'Fans'], ['dl', 'Deadlines'], ['score', 'Score'], ['trophy', 'Trophies'], ...(S.mode === 'rise' ? [['legacy', 'Legacy']] : []), ['news', 'News']], 'ct');
+  if (tab === 'year') return app.U8.year(body, panelState);
   let h = '';
   if (tab === 'cal') {
     const ch = S.mode === 'legend' ? G.CHAPTERS[S.ch - 1] : null;
@@ -513,7 +515,7 @@ function pYou(body) {
       <div class="kv"><span>Sound effects</span><span><button class="btn ${SFX.soundOn() ? '' : 'ghost'} small" id="sSnd">${SFX.soundOn() ? 'On' : 'Off'}</button></span></div>
       <div class="kv"><span>Play speed</span><span>${[1, 2, 3].map(v => `<button class="btn ${S.settings.speed === v ? '' : 'ghost'} small spd" data-v="${v}">${v}x</button>`).join(' ')}</span></div></div>
       <div class="card"><div class="kv"><span>Version ${VERSION}</span><button class="btn ghost small" id="sVer">What's new</button></div></div>
-      <div class="card"><button class="btn ghost" id="sHelp" style="width:100%;margin-bottom:8px">How to play</button><button class="btn ghost" id="sSave" style="width:100%">Save</button><button class="btn ghost" id="sTitle" style="width:100%;margin-top:8px">Save & back to title</button>
+      <div class="card"><button class="btn ghost" id="sHelp" style="width:100%;margin-bottom:8px">How to play</button><button class="btn ghost" id="sTut" style="width:100%;margin-bottom:8px">Show the tour of the screen</button><button class="btn ghost" id="sSave" style="width:100%">Save</button><button class="btn ghost" id="sTitle" style="width:100%;margin-top:8px">Save & back to title</button>
       ${S.mode === 'legend' ? `<button class="btn red" id="sRestart" style="width:100%;margin-top:8px">Restart this chapter</button>` : ''}</div>
       ${S.mode === 'rise' ? `<div class="card"><h3>The end of the road</h3><div class="muted small" style="margin-bottom:8px">Go out with a farewell tour (retire when it ends), or retire now. Your career goes into the Hall of Legends on the title screen.</div>
         <button class="btn ghost" id="sFare" style="width:100%" ${S.farewell ? 'disabled' : ''}>${S.farewell ? 'Farewell tour booked' : 'Book a farewell tour'}</button><button class="btn red" id="sRetire" style="width:100%;margin-top:8px">Retire now</button></div>` : ''}`;
@@ -535,6 +537,7 @@ function pYou(body) {
     $('sSave').onclick = () => { G.save(); toast('Saved.', 'good'); };
     $('sTitle').onclick = () => { G.save(); closePanel(); app.U2.titleScreen(); };
     $('sHelp').onclick = () => app.U2.howToPlay();
+    $('sTut').onclick = () => { closePanel(); app.U8.tutorial(true); };
     if ($('sFare')) $('sFare').onclick = () => { if (S.tours.some(t => t.status !== 'done' && t.status !== 'cancelled')) return toast('Finish your current tour first.', 'bad'); ask('Book a farewell tour? You retire when it ends.', { yes: 'Book it' }).then(ok => { if (!ok) return; const t = G.farewell(); toast(`${t.name} opens ${G.D.fmt(t.open)}.`, 'good'); render(); }); };
     if ($('sRetire')) $('sRetire').onclick = () => { ask('Retire now? This ends this career for good.', { yes: 'Retire' }).then(ok => { if (ok) { closePanel(); app.U2.retireFlow(); } }); };
     if ($('sRestart')) $('sRestart').onclick = () => { ask('Restart this chapter from the beginning?', { yes: 'Restart' }).then(ok => { if (ok) { const s = G.state(); G.newLegend(s.ch); closePanel(); app.applyLook(); render(); app.idleScene(); } }); };

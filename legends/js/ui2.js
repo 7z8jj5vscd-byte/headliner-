@@ -27,7 +27,7 @@ export function titleScreen() {
     ${last ? `<button class="tile" id="tCont"><div class="ti">Continue · Legends</div><div class="tn">${esc(last.name)} · Ch. ${last.ch}</div><div class="ts">${G.D.long(last.date)} · Score ${Math.round(last.score)}</div></button>` : ''}
     ${all.encore ? `<button class="tile" id="tEnc"><div class="ti">Continue · Encore</div><div class="tn">${esc(all.encore.name)}</div><div class="ts">${G.D.long(all.encore.date)} · ${G.fmtN(all.encore.fans)} fans</div></button>` : ''}
     <button class="tile big" id="tLeg"><div class="ti">Story mode</div><div class="tn">Legends</div><div class="ts">${G.LEGEND_ORDER.length} artists, from Dolly Parton to Doja Cat · ${G.LEGEND_ORDER.reduce((n, k) => n + G.LEGENDS[k].chapters.length, 0)} chapters</div></button>
-    <button class="tile${un.rise ? '' : ' lock'}" id="tRise"><div class="ti">${un.rise ? 'Create your own artist' : '🔒 Finish a Legends chapter to unlock'}</div><div class="tn">Rise</div><div class="ts">${all.rise ? 'Continue ' + esc(all.rise.name) + ' · ' + G.D.long(all.rise.date) : 'From open mics to stadiums'}</div></button>
+    <button class="tile${un.rise ? '' : ' lock'}" id="tRise"><div class="ti">${un.rise ? 'Create your own artist' : '🔒 Finish a Legends chapter to unlock'}</div><div class="tn">Rise</div><div class="ts">${(() => { const n = RISE_SLOTS.filter(k => all[k]); return n.length === 1 ? 'Continue ' + esc(all[n[0]].name) + ' · ' + G.D.long(all[n[0]].date) : n.length ? `${n.length} saved artists` : 'From open mics to stadiums'; })()}</div></button>
     ${(all.hall || []).length ? `<button class="btn ghost" id="tHall" style="margin-top:4px">Hall of Legends (${all.hall.length})</button>` : ''}
     <button class="btn ghost" id="tHelp" style="margin-top:4px">How to play</button>
   </div><button class="vtag" id="tVer" title="What's new">v${VERSION}</button></div>`);
@@ -42,7 +42,7 @@ export function titleScreen() {
   if ($('tCont')) $('tCont').onclick = () => { G.load('legend'); startPlaying(); };
   if ($('tEnc')) $('tEnc').onclick = () => { G.load('encore'); startPlaying(); };
   $('tLeg').onclick = () => legendsMenu();
-  $('tRise').onclick = () => { if (!un.rise) return toast('Finish any Legends chapter to unlock Rise.', 'bad'); if (all.rise) { riseChoice(); } else creator(); };
+  $('tRise').onclick = () => { if (!un.rise) return toast('Finish any Legends chapter to unlock Rise.', 'bad'); if (RISE_SLOTS.some(k => all[k])) { riseChoice(); } else creator('rise'); };
 }
 export function howToPlay() {
   const m = modal(`<h2>How to play</h2>
@@ -59,15 +59,18 @@ export function howToPlay() {
     <button class="btn" id="hpOk" style="width:100%;margin-top:8px">Got it</button>`);
   m.querySelector('#hpOk').onclick = () => closeModal();
 }
+// Three Rise save slots, each with its own artist.
+const RISE_SLOTS = ['rise', 'rise2', 'rise3'];
 function riseChoice() {
   closeAll();
   const all = G.loadAll();
-  el(`<div id="title"><div class="tbox"><h1><span>RISE</span>${esc(all.rise.name)}</h1>
-    <button class="tile big" id="rCont"><div class="ti">Continue</div><div class="tn">${G.D.long(all.rise.date)}</div><div class="ts">${G.fmtN(all.rise.fans)} fans</div></button>
-    <button class="tile" id="rNew"><div class="ti">Start over</div><div class="tn">New artist</div></button>
+  el(`<div id="title"><div class="tbox"><h1><span>RISE</span>Your artists</h1>
+    ${RISE_SLOTS.map((k, i) => { const s = all[k]; return s ? `<div class="slotrow"><button class="tile${i === 0 ? ' big' : ''} rslot" data-k="${k}"><div class="ti">Slot ${i + 1} · Continue</div><div class="tn">${esc(s.name)} <small style="font-size:12px;font-weight:600;opacity:.7">${G.D.year(s.date)} · ${G.fmtN(s.fans)} fans</small></div><div class="ts">${G.D.long(s.date)} · ${G.fmtN(s.fans)} fans</div></button><button class="btn ghost small rdel" data-k="${k}" title="Delete">✕</button></div>`
+      : `<button class="tile rnew" data-k="${k}"><div class="ti">Slot ${i + 1} · Empty</div><div class="tn">+ New artist <small style="font-size:12px;font-weight:600;opacity:.6">slot ${i + 1}</small></div></button>`; }).join('')}
     <button class="btn ghost" id="rBack">Back</button></div></div>`);
-  $('rCont').onclick = () => { G.load('rise'); startPlaying(); };
-  $('rNew').onclick = () => ask('Replace your Rise save?', { yes: 'Replace' }).then(ok => { if (ok) creator(); });
+  document.querySelectorAll('.rslot').forEach(b => b.onclick = () => { G.load(b.dataset.k); startPlaying(); });
+  document.querySelectorAll('.rnew').forEach(b => b.onclick = () => creator(b.dataset.k));
+  document.querySelectorAll('.rdel').forEach(b => b.onclick = () => ask(`Delete ${esc(all[b.dataset.k].name)} for good?`, { yes: 'Delete' }).then(ok => { if (ok) { G.wipe(b.dataset.k); riseChoice(); } }));
   $('rBack').onclick = titleScreen;
 }
 function legendsMenu(pickId) {
@@ -109,7 +112,8 @@ export function startPlaying(fresh) {
   app.applyLook(); app.stage.clearNPCs();
   G.autoPlanWeek(G.D.monday(S.date));
   render(); app.idleScene();
-  if (fresh && S.mode === 'legend') chapterIntro();
+  if (fresh && S.mode === 'legend') chapterIntro().then(() => app.U8.tutorial());
+  else setTimeout(() => app.U8.tutorial(), 400);
 }
 async function chapterIntro() {
   const S = G.state(), ch = G.CHAPTERS[S.ch - 1];
@@ -117,7 +121,7 @@ async function chapterIntro() {
 }
 
 // ---------- creator (Rise) ----------
-function creator() {
+function creator(slot = 'rise') {
   closeAll();
   const L = defaultLook({ hair: 'puffs', skin: '#8a5536', top: 'crop', topCol: '#6a5a52', bottom: 'baggy', botCol: '#f2c14a', botFin: 'gloss', glasses: true, phones: true });
   const o = { name: '', genre: 'pop', home: 'Atlanta' };
@@ -146,7 +150,7 @@ function creator() {
     document.querySelectorAll('.cg').forEach(b => b.onclick = () => { keep(); o.genre = b.dataset.v; draw(); });
     document.querySelectorAll('.chm').forEach(b => b.onclick = () => { keep(); o.home = b.dataset.v; draw(); });
     $('crBack').onclick = titleScreen;
-    $('crGo').onclick = () => { keep(); if (!o.name.trim()) return toast('Pick a stage name first.', 'bad'); G.newRise({ name: o.name.trim(), genre: o.genre, home: o.home, look: Object.assign({}, L) }); G.save(); startPlaying(); };
+    $('crGo').onclick = () => { keep(); if (!o.name.trim()) return toast('Pick a stage name first.', 'bad'); G.newRise({ name: o.name.trim(), genre: o.genre, home: o.home, look: Object.assign({}, L) }); if (slot !== 'rise') G.state().slot = slot; G.save(); startPlaying(); };
   };
   draw();
 }

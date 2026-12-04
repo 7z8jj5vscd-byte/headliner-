@@ -6,6 +6,7 @@ import * as AW from './awards.js';
 import * as EX from './extras.js';
 import * as FB from './fanbase.js';
 import * as CR from './crew.js';
+import * as BZ from './business.js';
 import { ACTS, FESTIVALS, AWARD_SHOWS, BRANDS, FILMS, TV_SHOWS, FAN_LINES, CRITIC_LINES, apps, platforms, HIST_GENRE, genreTrend, genreParent, genresIn, genreName } from './world.js';
 
 // The active Legend. CHAPTERS is a live binding, so importers always see the current artist's chapters.
@@ -424,7 +425,7 @@ export function openerOptions(t) {
   return [0, 1, 2].map(i => {
     const draw = [.04, .08, .14][i], who = ARTISTS[(h + i * 3) % ARTISTS.length];
     return { name: who, draw, fee: Math.round(t.cap * t.price * [.004, .01, .02][i]), desc: ['A rising act with a loyal following', 'A buzzy act with a hit on the radio', 'A big name who sells tickets on their own'][i] };
-  });
+  }).concat(BZ.openers(t));
 }
 // Rehearsal days: the band first, then choreography, then tech run-throughs for the stage.
 export const techDays = t => t.kind === 'opener' ? 0 : Math.ceil((t.stage + t.extras.length) / 2);
@@ -802,6 +803,7 @@ function doFixed(info, out) {
     if (t.kind === 'opener') money = 2500 + fans() * .002;
     else money = att * t.price * .46 - cap * t.price * .06 * (ven && ven.rush ? 1.25 : 1) - crewCost(t, cap) - (op ? op.fee : 0);
     sh.venue = ven ? ven.name : '';
+    if (op && op.lab) BZ.openerNight(op.lab, att);
     money = (money > 0 ? money * CR.showMoneyMult() : money) + cx.money; if (cx.guest) sh.guest = cx.guest;
     S.money += money; t.revenue += money; t.ratingSum += rating; sh.done = true; sh.rating = rating; sh.att = att;
     S.energy = clamp(S.energy - 22, 0, 100); S.skills.stage = Math.min(100, S.skills.stage + .25); S.totals.shows++;
@@ -1219,6 +1221,7 @@ function weekly(out) {
   EX.weekly(out);
   FB.weekly(); FB.eggWeekly(out);
   CR.weekly(out);
+  BZ.weekly(out);
   S.catalogPlays = total;
   const T = metric === 'sales' ? 6e5 : 3e8, paid = total <= T ? total : T + (total - T) * (metric === 'sales' ? .08 : .2); // huge catalogs: most of it is old songs at low rates
   const royalty = paid * (metric === 'sales' ? .9 : .004) * (S.mode === 'rise' ? (S.label ? .7 : S.ownLabel ? 1.25 : 1) : 1);

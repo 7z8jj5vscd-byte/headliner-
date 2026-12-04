@@ -24,7 +24,7 @@ const ONE = ['Gasoline', 'Tidal', 'Halo', 'Kaleidoscope', 'Wildfire', 'Afterpart
 const LATIN_T = ['Fuego Lento', 'Noche Entera', 'Tus Ojos', 'Bailando Sola', 'Mi Verano', 'Sin Ti', 'Luna Llena', 'Dime Que Sí', 'Corazón Roto', 'La Playa'];
 const songTitle = g => g === 'latin' && R() < .7 ? pick(LATIN_T) : R() < .4 ? pick(ONE) : `${pick(W1)} ${pick(W2)}`;
 const albumTitle = g => R() < .45 ? pick(W2.concat(ONE)) : `${pick(W1)} ${pick(W2)}`;
-function artistName(g, y) {
+export function artistName(g, y) {
   const r = R();
   if (g === 'latin') return r < .2 ? 'El ' + pick(['Rayo', 'Sol', 'Lobo', 'Faro']) : `${pick(LATIN_N)} ${pick(LATIN_L)}`;
   if (g === 'kpop') return pick(KPOP);

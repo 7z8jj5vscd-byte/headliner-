@@ -134,7 +134,7 @@ export async function ceremony(key) {
         await say(`<b>${esc(n.cat)}</b><br><span class="muted">The nominees are:</span><br>${[n.mine].concat(n.others).sort().map(x => x === n.mine ? `<b style="color:var(--ice)">${esc(x)}</b>` : esc(x)).join('<br>')}`);
         mid.innerHTML = '<div class="sub" style="font-size:24px">And the award goes to…</div>'; SFX.play('tick'); await wait(1500);
         st.artist.setAnim(n.won ? 'trophy' : 'clap'); st.setCrowdEnergy(n.won ? 1 : .5);
-        if (n.won) { st.setFX(['spot', 'confetti']); SFX.play('fanfare'); } else st.setFX(['spot']);
+        if (n.won) { st.setFX(['spot', 'confetti']); SFX.play('fanfare'); } else { st.setFX(['spot']); SFX.play('down'); }
         await say(n.won ? `<b style="font-size:26px;color:var(--gold)">${esc(n.mine)}!</b><br>You win ${esc(n.cat)}.` : `<b style="font-size:20px">${esc(n.winner)}</b><br>Not this time. You clap and smile for the cameras.`);
       }
       await say(r.wins.length ? `<b style="color:var(--gold);font-size:22px">${r.wins.length} win${r.wins.length > 1 ? 's' : ''} tonight</b><br>${r.wins.map(esc).join('<br>')}` : `<b>No wins tonight.</b><br>${c.noms.length} nomination${c.noms.length > 1 ? 's' : ''} is still a big night.`);

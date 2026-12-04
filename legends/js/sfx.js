@@ -46,6 +46,10 @@ export function play(name, k = 1) {
       break;
     case 'whoosh': noise(t, .5, { vol: .12, freq: 500, q: .8, attack: .15 }); break;
     case 'fanfare': [523, 659, 784, 1047].forEach((f, i) => { tone(f, t + i * .12, .5, { type: 'triangle', vol: .12 }); tone(f / 2, t + i * .12, .5, { vol: .06 }); }); break;
+    case 'up': [523, 659, 784].forEach((f, i) => tone(f, t + i * .07, .16, { type: 'triangle', vol: .1 })); break; // a chart climb
+    case 'down': [494, 392].forEach((f, i) => tone(f, t + i * .1, .2, { type: 'triangle', vol: .07 })); break;
+    case 'chime': [1568, 1976, 2349].forEach((f, i) => tone(f, t + i * .09, .7, { vol: .07 })); break; // nominations, trophies
+    case 'drum': for (let i = 0; i < 10; i++) noise(t + i * .05, .06, { vol: .12 + i * .01, freq: 180, q: .9, attack: .005 }); noise(t + .55, .5, { vol: .25, freq: 120, q: .6, attack: .01 }); break; // show night
     case 'mail': tone(1046, t, .1, { vol: .1 }); tone(1318, t + .08, .14, { vol: .08 }); break;
   }
 }
