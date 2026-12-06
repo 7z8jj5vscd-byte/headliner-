@@ -332,3 +332,9 @@ Play: https://7z8jj5vscd-byte.github.io/headliner-/openingnight/
 Run a Hollywood studio from 1927 to today, one year at a time. Greenlight a slate of films (script, star, director, budget), sign stars to studio contracts until the system ends in 1960, and build the lot: soundstages, a music department, an animation studio, an effects shop, a TV studio, a theme park, a streaming service. Live through talkies, the Depression, Technicolor, television, the summer blockbuster, home video, CGI, the superhero age and the streaming wars, beat rival studios at the box office, turn hits into franchises and win Oscars. Real stars appear in the years they actually worked.
 
 Play: https://7z8jj5vscd-byte.github.io/headliner-/backlot/
+
+## Formation
+
+A choreographer career. Take jobs from pop stars, from creator videos up to the Super Bowl halftime show. Build each routine eight counts at a time: pick a formation and a move for every phrase, or tap dancers on the stage grid to place them yourself. Match the song's vibe, build the energy to the last phrase, keep the star visible and avoid repeats. Rehearse your crew (but watch their fatigue), then watch the routine play out in 3D to the beat. Catchy moves can turn into viral dance challenges, and the best routine of the year can win Best Choreography at the VMAs.
+
+Play: https://7z8jj5vscd-byte.github.io/headliner-/formation/

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Formation">
+<meta name="theme-color" content="#0a0a12">
+<meta name="description" content="Choreograph for pop stars: build 8-count phrases, place dancers in formations, rehearse your crew and watch it come alive on stage.">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<title>Formation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../shared/hl.css?v=1.0.0">
+<style>
+/* Formation: a mirrored rehearsal studio at night. Black floor, hot pink and cyan stage light,
+   tape marks on the floor and a wide, loud display face. */
+:root { --bg: #0a0a12; --bg2: #11111c; --card: #161622; --card2: #1f1f2e; --line: #2e2e44; --ink: #f4f2ff; --muted: #a3a1bf; --acc: #ff3d8b; --acc-ink: #fff; --acc2: #3df0ff; --good: #7cf0a8; --bad: #ff6b7d; --display: "Syne", system-ui, sans-serif; }
+h1, h2 { font-weight: 800; letter-spacing: -.01em; }
+.floor { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; background: #07070c; padding: 6px; border-radius: 10px; border: 1px solid var(--line); aspect-ratio: 7 / 5.2; }
+.floor .c { position: relative; border-radius: 4px; background: #12121c; border: 0; padding: 0; }
+.floor .c::after { content: ''; position: absolute; inset: 45%; background: #2a2a3c; border-radius: 1px; }
+.floor .d { position: absolute; inset: 12%; border-radius: 50%; background: var(--acc2); color: #001; font: 700 .7rem/1 var(--body); display: grid; place-items: center; z-index: 1; }
+.floor .d.star { background: var(--acc); color: #fff; }
+.floor .c.sel .d { outline: 3px solid #fff; }
+.floor.small { max-width: 180px; padding: 3px; gap: 2px; }
+.floor.small .d { font-size: 0; inset: 18%; }
+.phrase { display: grid; grid-template-columns: 1fr 150px; gap: 12px; align-items: start; }
+@media (max-width: 420px) { .phrase { grid-template-columns: 1fr 120px; } }
+.phrase select { width: 100%; margin: 4px 0; padding: 9px 10px; border-radius: 10px; background: var(--card2); color: var(--ink); border: 1px solid var(--line); font: inherit; }
+.counts { display: flex; gap: 3px; margin-top: 6px; } .counts i { flex: 1; height: 6px; border-radius: 3px; background: var(--card2); } .counts i.on { background: var(--acc); }
+.ticker { text-align: center; font: 800 1.4rem/1.2 var(--display); min-height: 1.6em; }
+.ticker small { display: block; font: 500 .8rem var(--body); color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="hud hide" id="hud"><div class="in">
+  <div class="grow"><div class="ttl" id="hudT">Formation</div><div class="sub" id="hudS"></div></div>
+  <div class="stats" id="hudStats"></div>
+  <button class="iconbtn" id="gear" aria-label="Settings">⚙</button>
+</div></div>
+<main id="app"></main>
+<nav class="tabs hide" id="tabs"><div class="in"></div></nav>
+<script src="../shared/hl.js?v=1.0.0"></script>
+<script src="../shared/stage3d.js?v=1.0.0"></script>
+<script src="game.js?v=1.0.0"></script>
+</body>
+</html>
