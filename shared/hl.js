@@ -189,7 +189,7 @@ HL.GAMES = [
   { id: 'theedit', name: 'The Edit', url: 'theedit/', blurb: 'Produce a reality dating show.', keys: ['te-'], isNew: true },
   { id: 'openingnight', name: 'Opening Night', url: 'openingnight/', blurb: 'Produce a Broadway musical.', keys: ['on-'], isNew: true },
   { id: 'backlot', name: 'Backlot', url: 'backlot/', blurb: 'Run a studio from 1927 to today.', keys: ['bl-'], isNew: true },
-  { id: 'formation', name: 'Formation', url: 'formation/', blurb: 'Choreograph tours and comebacks.', keys: ['fm-'], isNew: true },
+  { id: 'formation', name: 'Formation', url: 'formation/', blurb: 'Choreograph for pop stars.', keys: ['fm-'], isNew: true },
   { id: 'childstar', name: 'Child Star', url: 'childstar/', blurb: 'Grow up famous, 8 to 40.', keys: ['cs-'], isNew: true }
 ];
 const UK = 'hl-universe';

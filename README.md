@@ -344,3 +344,9 @@ Play: https://7z8jj5vscd-byte.github.io/headliner-/formation/
 Grow up famous, one year at a time, from your first cereal commercial at eight to forty. Each year you fill three slots with jobs (commercials, kids' TV series that run for seasons, films, pop albums, endorsements, tours), school, lessons, family, friends, rest and later partying, college, a business or a family of your own. Fame wears on your wellbeing, a parent manages your career and your trust fund until the money talk at 18, a teen rebrand changes your image, and age-based events (prank wars, tabloids, burnout, reboots, memoirs, comeback roles) shape one of many endings. The scrapbook keeps a 3D photo of you growing up.
 
 Play: https://7z8jj5vscd-byte.github.io/headliner-/childstar/
+
+## Headliner Universe
+
+The hub that ties every Headliner game together: links to all 22 games with a played badge, one star profile made in 3D (the newer games pick up your name and look and can cast you in cameos), achievements from every game, a news wire with headlines from your saves, the cast of characters your games created, and a 3D Hall of Fame.
+
+Open: https://7z8jj5vscd-byte.github.io/headliner-/universe/

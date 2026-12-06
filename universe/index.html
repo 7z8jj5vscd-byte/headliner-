@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Headliner Universe">
+<meta name="theme-color" content="#07061a">
+<meta name="description" content="The hub for every Headliner game: your shared star profile, achievements, news and a Hall of Fame across all of them.">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<title>Headliner Universe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../shared/hl.css?v=1.0.0">
+<style>
+/* Headliner Universe: a night-sky map of every game. Deep indigo, gold and violet,
+   orbit rings and a rounded wide display face. */
+:root { --bg: #07061a; --bg2: #0d0b26; --card: #12102e; --card2: #1b1840; --line: #2c2860; --ink: #f2f0ff; --muted: #a29dd0; --acc: #ffd56a; --acc-ink: #1a1405; --acc2: #8b7bff; --good: #7cf0b0; --bad: #ff7a8a; --display: "Unbounded", system-ui, sans-serif; }
+body { background: radial-gradient(1200px 600px at 50% -200px, #1d1960, transparent), var(--bg); background-attachment: fixed; }
+h1, h2 { font-weight: 800; letter-spacing: -.02em; }
+.games { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.gm { display: block; text-decoration: none; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px; position: relative; }
+.gm img { width: 100%; aspect-ratio: 1; border-radius: 10px; display: block; background: var(--card2); }
+.gm b { display: block; margin-top: 8px; font-size: .92rem; } .gm span { font-size: .75rem; color: var(--muted); }
+.gm .flag { position: absolute; top: 14px; right: 14px; font-size: .65rem; font-weight: 800; padding: 3px 7px; border-radius: 99px; background: var(--acc); color: var(--acc-ink); }
+.gm .flag.new { background: var(--acc2); color: #fff; }
+.gm.unplayed img { filter: grayscale(.7) brightness(.7); }
+.orbit { display: flex; gap: 14px; align-items: center; }
+.ring { width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; font: 800 1.2rem var(--display); background: conic-gradient(var(--acc) calc(var(--p) * 1%), var(--card2) 0); position: relative; flex: none; }
+.ring::after { content: ''; position: absolute; inset: 7px; border-radius: 50%; background: var(--card); }
+.ring b { position: relative; z-index: 1; }
+.ach { display: grid; grid-template-columns: 32px 1fr; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.ach .i { font-size: 1.3rem; text-align: center; } .ach.locked { opacity: .45; }
+</style>
+</head>
+<body>
+<div class="hud hide" id="hud"><div class="in">
+  <div class="grow"><div class="ttl" id="hudT">Headliner Universe</div><div class="sub" id="hudS"></div></div>
+  <div class="stats" id="hudStats"></div>
+  <button class="iconbtn" id="gear" aria-label="Settings">⚙</button>
+</div></div>
+<main id="app"></main>
+<nav class="tabs hide" id="tabs"><div class="in"></div></nav>
+<script src="../shared/hl.js?v=1.0.0"></script>
+<script src="../shared/stage3d.js?v=1.0.0"></script>
+<script src="game.js?v=1.0.0"></script>
+</body>
+</html>
