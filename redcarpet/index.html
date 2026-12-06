@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Red Carpet">
+<meta name="theme-color" content="#0e0b0d">
+<meta name="description" content="Style the stars for the biggest nights in fashion: fittings, fashion houses, red carpets and your own label.">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<title>Red Carpet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,wght@0,700;0,800;0,900;1,800&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../shared/hl.css?v=1.0.0">
+<style>
+/* Red Carpet: an editorial fashion house at night. Black lacquer, blush pink, champagne gold,
+   Bodoni display type like a magazine masthead. */
+:root { --bg: #0e0b0d; --bg2: #161114; --card: #1a1418; --card2: #241c21; --line: #3a2d34; --ink: #f7eef2; --muted: #b29fa9; --acc: #ff8fb1; --acc-ink: #2a0712; --acc2: #e8c37a; --good: #7fdcb5; --bad: #ff6b7d; --display: "Bodoni Moda", "Didot", Georgia, serif; }
+h1, h2 { font-weight: 800; letter-spacing: -.01em; }
+.title h1 { font-style: italic; }
+.cal { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin: 0 0 12px; scrollbar-width: none; }
+.cal .wk { flex: none; width: 78px; border: 1px solid var(--line); border-radius: 12px; padding: 8px; background: var(--card); font-size: .74rem; }
+.cal .wk.now { border-color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); }
+.cal .wk b { display: block; font-size: .8rem; color: var(--acc2); }
+.grp { margin: 12px 0 4px; font-weight: 700; font-size: .86rem; }
+.rank { font-family: var(--display); font-size: 3rem; font-weight: 900; line-height: 1; color: var(--acc2); }
+.look { display: grid; grid-template-columns: 54px 1fr auto; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.look:last-child { border-bottom: 0; }
+.dot { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--line); }
+.fitstage { position: sticky; top: calc(var(--hud-h) + env(safe-area-inset-top, 0px) + 4px); z-index: 5; }
+.fitstage .stage3d { height: 230px; margin: 0; }
+.scorebar { display: flex; justify-content: space-between; align-items: center; background: var(--card2); border: 1px solid var(--line); border-radius: 0 0 var(--r) var(--r); padding: 8px 12px; margin: -6px 0 12px; font-size: .84rem; }
+</style>
+</head>
+<body>
+<div class="hud hide" id="hud"><div class="in">
+  <div class="grow"><div class="ttl" id="hudT">Red Carpet</div><div class="sub" id="hudS"></div></div>
+  <div class="stats" id="hudStats"></div>
+  <button class="iconbtn" id="gear" aria-label="Settings">⚙</button>
+</div></div>
+<main id="app"></main>
+<nav class="tabs hide" id="tabs"><div class="in"></div></nav>
+<script src="../shared/hl.js?v=1.0.0"></script>
+<script src="../shared/stage3d.js?v=1.0.0"></script>
+<script src="game.js?v=1.0.0"></script>
+</body>
+</html>

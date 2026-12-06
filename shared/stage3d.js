@@ -289,9 +289,11 @@ const PRESETS = {
     scene.background = new THREE.Color(o.bg || '#e9e3dc'); lights(scene, { hemi: .8, ground: 0x998877, key: 0xffffff, keyI: .7, rimI: .2 });
     floor(C, scene, '#d8cfc4', 30, { rough: .5 });
     const plinth = C.cyl(.7, .75, .18, C.mat('#ffffff', { rough: .3 }), 0, .09, 0, 40); scene.add(plinth);
-    [-1, 0, 1].forEach(i => { const m = C.box(.9, 2.4, .04, C.mat('#cfd9e2', { metal: .85, rough: .08 }), i * 1.15, 1.25, -1.6 + Math.abs(i) * .35); m.rotation.y = -i * .5; scene.add(m); });
+    const frame = C.mat('#d9b25a', { metal: .6, rough: .35 }), glass = C.mat('#eef3f7', { metal: .3, rough: .1, emissive: '#9fb0bf', ei: .35 });
+    [-1, 0, 1].forEach(i => { const g = C.grp(i * 1.2, 1.25, -1.7 + Math.abs(i) * .45); g.rotation.y = -i * .55; g.add(C.box(.98, 2.3, .05, frame)); g.add(C.box(.86, 2.16, .06, glass, 0, 0, .01)); scene.add(g); });
+    scene.add(C.box(14, 5, .1, C.mat(o.wall || '#f3ece4'), 0, 2.5, -2.6));
     const people = cast(o, 1); const figs = people.map(l => { const f = figure(C, l); f.position.y = .18; f.userData.act = 'pose'; scene.add(f); return f; });
-    return { figs, cam: [0, 1.25, 3], look: [0, 1, 0], orbit: 0, update(t) { figs.forEach(f => f.rotation.y = RM ? .4 : Math.sin(t * .5) * .9); } };
+    return { figs, cam: [0, 1.3, 2.35], look: [0, 1.02, 0], orbit: 0, update(t) { figs.forEach(f => f.rotation.y = RM ? .4 : Math.sin(t * .5) * .9); } };
   },
   studio(C, scene, o) {
     scene.background = new THREE.Color('#0b0f1c'); lights(scene, { hemi: .5, key: 0xfff4e0, rim: 0x6aa7ff });
