@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="The Edit">
+<meta name="theme-color" content="#0b1220">
+<meta name="description" content="Produce a reality dating show: cast it, plan the twists, edit every episode and decide who the audience loves.">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<title>The Edit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../shared/hl.css?v=1.0.0">
+<style>
+/* The Edit: a dating-show villa at night seen through an edit suite. Midnight blue, pool cyan,
+   sunset coral for heat, and a timeline of clip chips. */
+:root { --bg: #0b1220; --bg2: #101a2c; --card: #121d31; --card2: #19263f; --line: #26375a; --ink: #eef4ff; --muted: #96a6c4; --acc: #ff7a6b; --acc-ink: #2a0904; --acc2: #39d0e6; --good: #5fe0b0; --bad: #ff6b8a; --display: "Bricolage Grotesque", "Big Shoulders Display", Impact, sans-serif; }
+.clip { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--card2); margin: 0 0 8px; display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+.clip.on { border-color: var(--acc2); box-shadow: inset 0 0 0 1px var(--acc2); }
+.clip .tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
+.clip .tags span { font-size: .7rem; padding: 1px 7px; border-radius: 8px; background: var(--bg2); color: var(--muted); }
+.reel { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0; min-height: 52px; }
+.reel .chip { flex: none; min-width: 110px; max-width: 150px; padding: 8px; border-radius: 10px; background: color-mix(in srgb, var(--acc2) 18%, var(--card2)); border: 1px solid var(--acc2); font-size: .74rem; line-height: 1.25; }
+.frame { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+.frame button { min-height: 32px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg2); font-size: .76rem; font-weight: 700; }
+.frame button[aria-pressed=true].hero { background: var(--good); color: #062; border-color: var(--good); }
+.frame button[aria-pressed=true].villain { background: var(--bad); color: #300; border-color: var(--bad); }
+.frame button[aria-pressed=true].comic { background: #ffd166; color: #320; border-color: #ffd166; }
+.frame button[aria-pressed=true].neutral { background: var(--muted); color: #111; }
+.couple { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.couple:last-child { border-bottom: 0; }
+.heart { color: var(--acc); font-weight: 900; }
+</style>
+</head>
+<body>
+<div class="hud hide" id="hud"><div class="in">
+  <div class="grow"><div class="ttl" id="hudT">The Edit</div><div class="sub" id="hudS"></div></div>
+  <div class="stats" id="hudStats"></div>
+  <button class="iconbtn" id="gear" aria-label="Settings">⚙</button>
+</div></div>
+<main id="app"></main>
+<nav class="tabs hide" id="tabs"><div class="in"></div></nav>
+<script src="../shared/hl.js?v=1.0.0"></script>
+<script src="../shared/stage3d.js?v=1.0.0"></script>
+<script src="game.js?v=1.0.0"></script>
+</body>
+</html>
