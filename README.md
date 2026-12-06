@@ -298,3 +298,13 @@ A standalone K-pop agency management game in `idolagency/`. You are the CEO. Sta
 Real K-pop groups appear only on the charts, music shows, brand rankings and award nominations, with no made-up drama about them. Agencies, trainees, award shows and music shows are fictional. It is an unofficial fan game.
 
 Play it at https://7z8jj5vscd-byte.github.io/headliner-/idolagency/
+
+## Showrunner
+
+A TV-series career game in `showrunner/`. Name a show, pick a genre (drama, sitcom, thriller, fantasy, sci-fi, hospital drama or teen drama), a premise and a format (ongoing series or limited series), then pitch it to real networks and streamers in three-question meetings. Each network has its own taste, budget and episode order. Cast four characters from real actors, unknowns and stars you made in other Headliner games, check their chemistry at a 3D table read, and hire a writers' room. Every episode is planned on a cork board: an A plot, a B plot, a spotlight character, an ending (cliffhanger, twist, needle drop, killing someone off) and extras like guest stars and set pieces, all within the season budget. Episodes air with viewers, critic scores, buzz and a fan feed. Between episodes come network notes, leaks, memes, unhappy actors and writers who want their own shows. Seasons end with a renewal decision and the Emmys in 3D, then contract talks, recasting, spin-offs and the choice to announce a final season. Shows can run ten seasons, and your production company carries its money, reputation and Emmys into the next show. Real networks and actors appear by name; every show, deal, rating and storyline is made up.
+
+Play it at https://7z8jj5vscd-byte.github.io/headliner-/showrunner/
+
+## Shared toolkit for the newer games
+
+`shared/` holds code used by Showrunner, Red Carpet, The Edit, Opening Night, Backlot, Formation, Child Star and Headliner Universe: `hl.css` (the phone layout, cards, buttons, modals), `hl.js` (saves, save slots, modals, sounds, the version check, and the Headliner Universe registry that lets the games share characters, news, achievements and a Hall of Fame) and `stage3d.js` (three.js stylised figures and 3D sets: table read, red carpet, awards, villa, theatre, premiere, dance stage, dressing room, fitting room, TV studio, kids' show set and Hall of Fame). Each game has a `version.json` and shows its version and "What's new" in Settings; bump both together on every release.

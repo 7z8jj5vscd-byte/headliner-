@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Showrunner">
+<meta name="theme-color" content="#14110f">
+<meta name="description" content="Create a TV series, cast real actors, plan every episode and keep your show on the air for ten seasons.">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<title>Showrunner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Figtree:wght@400;500;600;700&family=Caveat:wght@600;700&display=swap">
+<link rel="stylesheet" href="../shared/hl.css?v=1.0.0">
+<style>
+/* Showrunner: a writers' room after dark. Charcoal room, cork board, cream index cards,
+   tally-light red for "on air", marker yellow for highlights. */
+:root { --bg: #14110f; --bg2: #1b1714; --card: #201b18; --card2: #2a2420; --line: #3a322c; --ink: #f4ede2; --muted: #a99d90; --acc: #ff5a4f; --acc-ink: #200605; --acc2: #ffd166; --good: #6fd3a5; --bad: #ff6b6b; }
+.cork { background: #8a6240 radial-gradient(circle at 20% 30%, rgba(0,0,0,.12) 1px, transparent 2px) 0 0/14px 14px; border-radius: var(--r); padding: 12px; margin: 0 0 12px; box-shadow: inset 0 0 0 6px #5d3f27; }
+.ic { background: #fbf6e9; color: #241d16; border-radius: 4px; padding: 10px 12px; box-shadow: 0 3px 0 rgba(0,0,0,.25); position: relative; }
+.ic .pin { position: absolute; top: -5px; left: 50%; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--acc); box-shadow: 0 2px 0 rgba(0,0,0,.3); }
+.ic h4 { font-family: 'Caveat', cursive; font-size: 1.35rem; margin: 2px 0 6px; color: #241d16; }
+.ic .choice { background: #fffdf6; border-color: #d9cdb8; color: #241d16; }
+.ic .choice span { color: #6d6255; }
+.ic .choice[aria-pressed=true] { background: #fff2b8; border-color: #c99a1d; box-shadow: inset 0 0 0 1px #c99a1d; }
+.ic .opt { background: #fffdf6; border-color: #d9cdb8; color: #241d16; }
+.ic .opt[aria-pressed=true] { background: #241d16; color: #fbf6e9; border-color: #241d16; }
+.ic .muted { color: #6d6255; }
+.cardgrid { display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 560px) { .cardgrid { grid-template-columns: minmax(0, 1fr); } }
+.tally { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; font-size: .78rem; color: var(--acc); }
+.tally::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 10px var(--acc); }
+.chart { width: 100%; height: 170px; display: block; }
+.epline { display: grid; grid-template-columns: 34px 1fr auto auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: .88rem; }
+.epline:last-child { border-bottom: 0; }
+</style>
+</head>
+<body>
+<div class="hud hide" id="hud"><div class="in">
+  <div class="grow"><div class="ttl" id="hudT">Showrunner</div><div class="sub" id="hudS"></div></div>
+  <div class="stats" id="hudStats"></div>
+  <button class="iconbtn" id="gear" aria-label="Settings">⚙</button>
+</div></div>
+<main id="app"></main>
+<nav class="tabs hide" id="tabs"><div class="in"></div></nav>
+<script src="../shared/hl.js?v=1.0.0"></script>
+<script src="../shared/stage3d.js?v=1.0.0"></script>
+<script src="game.js?v=1.0.0"></script>
+</body>
+</html>
