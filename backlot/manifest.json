@@ -1,0 +1,1 @@
+{"name":"Backlot","short_name":"Backlot","description":"Run a Hollywood studio from 1927 to today.","start_url":"./","scope":"./","display":"standalone","orientation":"portrait","background_color":"#0e0d0b","theme_color":"#0e0d0b","icons":[{"src":"icon.png","sizes":"512x512","type":"image/png","purpose":"any"},{"src":"apple-touch-icon.png","sizes":"180x180","type":"image/png"}]}

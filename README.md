@@ -326,3 +326,9 @@ Play it at https://7z8jj5vscd-byte.github.io/headliner-/theedit/
 Produce a Broadway musical from its first reading to closing night: pick the material (a songbook, a film, a novel, an original or a revival), hire a creative team, raise the money from investors, rewrite songs after the reading, cast stars or unknowns, fix it in a Chicago tryout and four previews, survive the opening-night reviews, then run it week by week with ticket prices, seasons, the Tonys, cast albums, tours, the West End and film rights.
 
 Play: https://7z8jj5vscd-byte.github.io/headliner-/openingnight/
+
+## Backlot
+
+Run a Hollywood studio from 1927 to today, one year at a time. Greenlight a slate of films (script, star, director, budget), sign stars to studio contracts until the system ends in 1960, and build the lot: soundstages, a music department, an animation studio, an effects shop, a TV studio, a theme park, a streaming service. Live through talkies, the Depression, Technicolor, television, the summer blockbuster, home video, CGI, the superhero age and the streaming wars, beat rival studios at the box office, turn hits into franchises and win Oscars. Real stars appear in the years they actually worked.
+
+Play: https://7z8jj5vscd-byte.github.io/headliner-/backlot/

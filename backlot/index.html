@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Backlot">
+<meta name="theme-color" content="#0e0d0b">
+<meta name="description" content="Run a Hollywood studio from the first talkies to the streaming wars: greenlight films, sign stars, build the lot and win Oscars.">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<title>Backlot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Limelight&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../shared/hl.css?v=1.0.0">
+<style>
+/* Backlot: an old Hollywood studio gate. Deco gold on black lacquer, a film-strip edge,
+   and a display face straight off a 1930s title card. */
+:root { --bg: #0e0d0b; --bg2: #161411; --card: #1b1915; --card2: #25221c; --line: #3b352a; --ink: #f7efe0; --muted: #b8ab93; --acc: #e2b857; --acc-ink: #17130a; --acc2: #d4523f; --good: #9bd98a; --bad: #ff7a6b; --display: "Limelight", Georgia, serif; }
+h1, h2 { font-weight: 400; letter-spacing: .02em; }
+.gate { text-align: center; border: 1px solid var(--acc); border-radius: 14px; padding: 14px; margin: 0 0 12px; background: repeating-linear-gradient(90deg, transparent 0 18px, rgba(226,184,87,.06) 18px 20px), var(--card); }
+.gate .yr { font-family: var(--display); font-size: 2.6rem; color: var(--acc); line-height: 1; }
+.strip { position: relative; padding: 10px 14px 10px 26px; border-radius: 10px; background: var(--card2); margin: 6px 0; }
+.strip::before { content: ''; position: absolute; left: 6px; top: 6px; bottom: 6px; width: 10px; background: radial-gradient(circle, var(--bg) 2.5px, transparent 3px) 0 0/10px 12px repeat-y; }
+.strip b { display: block; } .strip span { font-size: .82rem; color: var(--muted); }
+.bars { display: flex; flex-direction: column; gap: 6px; }
+.bars .b { display: grid; grid-template-columns: 120px 1fr 64px; gap: 8px; align-items: center; font-size: .85rem; }
+.bars .b i { display: block; height: 10px; border-radius: 5px; background: var(--acc); }
+.bars .b.you i { background: var(--acc2); }
+.bld { display: grid; grid-template-columns: 40px 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.bld .ic { font-size: 1.6rem; text-align: center; }
+</style>
+</head>
+<body>
+<div class="hud hide" id="hud"><div class="in">
+  <div class="grow"><div class="ttl" id="hudT">Backlot</div><div class="sub" id="hudS"></div></div>
+  <div class="stats" id="hudStats"></div>
+  <button class="iconbtn" id="gear" aria-label="Settings">⚙</button>
+</div></div>
+<main id="app"></main>
+<nav class="tabs hide" id="tabs"><div class="in"></div></nav>
+<script src="../shared/hl.js?v=1.0.0"></script>
+<script src="../shared/stage3d.js?v=1.0.0"></script>
+<script src="game.js?v=1.0.0"></script>
+</body>
+</html>
