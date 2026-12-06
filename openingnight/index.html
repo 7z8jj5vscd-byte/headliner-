@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Opening Night">
+<meta name="theme-color" content="#140a0d">
+<meta name="description" content="Produce a Broadway musical from its first reading to the Tonys: raise the money, fix it in previews, survive the reviews and recoup.">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<title>Opening Night</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../shared/hl.css?v=1.0.0">
+<style>
+/* Opening Night: a Broadway house after the overture. Velvet burgundy, Playbill yellow,
+   marquee bulbs, and a deco display face. */
+:root { --bg: #140a0d; --bg2: #1c0f13; --card: #211217; --card2: #2c1820; --line: #45262f; --ink: #fbf2e8; --muted: #c0a69d; --acc: #f5c400; --acc-ink: #111; --acc2: #ff6d6d; --good: #8fe0a8; --bad: #ff6d7a; --display: "DM Serif Display", Georgia, serif; }
+h1, h2 { font-weight: 400; }
+.playbill { background: #f5c400; color: #111; border-radius: var(--r); padding: 14px 16px; margin: 0 0 12px; }
+.playbill .pb { font-family: var(--display); font-size: 2.1rem; line-height: 1; }
+.playbill .muted { color: #4a3d00; }
+.marquee { position: relative; border: 2px solid var(--acc); border-radius: 14px; padding: 16px; margin: 0 0 12px; text-align: center; background: radial-gradient(circle at 50% 0, #3a1b24, var(--card)); }
+.marquee::before, .marquee::after { content: ''; position: absolute; left: 10px; right: 10px; height: 6px; background: radial-gradient(circle, #ffe9a0 2px, transparent 3px) 0 0/14px 6px repeat-x; }
+.marquee::before { top: 4px; } .marquee::after { bottom: 4px; }
+.marquee h2 { font-size: 1.9rem; margin: 6px 0; }
+.song { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.song:last-child { border-bottom: 0; }
+.song .q { width: 70px; height: 8px; border-radius: 4px; background: var(--bg2); overflow: hidden; }
+.song .q i { display: block; height: 100%; background: var(--acc); }
+.react { display: flex; gap: 3px; align-items: flex-end; height: 70px; margin: 8px 0; }
+.react i { flex: 1; background: var(--acc); border-radius: 3px 3px 0 0; min-height: 4px; }
+.review { border-left: 3px solid var(--acc); padding: 6px 12px; margin: 8px 0; }
+.review b { display: block; font-size: .8rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="hud hide" id="hud"><div class="in">
+  <div class="grow"><div class="ttl" id="hudT">Opening Night</div><div class="sub" id="hudS"></div></div>
+  <div class="stats" id="hudStats"></div>
+  <button class="iconbtn" id="gear" aria-label="Settings">⚙</button>
+</div></div>
+<main id="app"></main>
+<nav class="tabs hide" id="tabs"><div class="in"></div></nav>
+<script src="../shared/hl.js?v=1.0.0"></script>
+<script src="../shared/stage3d.js?v=1.0.0"></script>
+<script src="game.js?v=1.0.0"></script>
+</body>
+</html>
