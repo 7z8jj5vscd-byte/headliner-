@@ -338,3 +338,9 @@ Play: https://7z8jj5vscd-byte.github.io/headliner-/backlot/
 A choreographer career. Take jobs from pop stars, from creator videos up to the Super Bowl halftime show. Build each routine eight counts at a time: pick a formation and a move for every phrase, or tap dancers on the stage grid to place them yourself. Match the song's vibe, build the energy to the last phrase, keep the star visible and avoid repeats. Rehearse your crew (but watch their fatigue), then watch the routine play out in 3D to the beat. Catchy moves can turn into viral dance challenges, and the best routine of the year can win Best Choreography at the VMAs.
 
 Play: https://7z8jj5vscd-byte.github.io/headliner-/formation/
+
+## Child Star
+
+Grow up famous, one year at a time, from your first cereal commercial at eight to forty. Each year you fill three slots with jobs (commercials, kids' TV series that run for seasons, films, pop albums, endorsements, tours), school, lessons, family, friends, rest and later partying, college, a business or a family of your own. Fame wears on your wellbeing, a parent manages your career and your trust fund until the money talk at 18, a teen rebrand changes your image, and age-based events (prank wars, tabloids, burnout, reboots, memoirs, comeback roles) shape one of many endings. The scrapbook keeps a 3D photo of you growing up.
+
+Play: https://7z8jj5vscd-byte.github.io/headliner-/childstar/

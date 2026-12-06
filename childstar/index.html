@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Child Star">
+<meta name="theme-color" content="#fff6ec">
+<meta name="description" content="Grow up famous: from your first commercial at eight to forty, balance fame, family, friends and yourself, one year at a time.">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<title>Child Star</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../shared/hl.css?v=1.0.0">
+<style>
+/* Child Star: a scrapbook. Warm paper, sticker colours, rounded display type,
+   and taped-in photos that slowly grow up. */
+:root { --bg: #fff6ec; --bg2: #fbeedd; --card: #ffffff; --card2: #fff1e2; --line: #f0dcc4; --ink: #2b2118; --muted: #8a7462; --acc: #ff6a3d; --acc-ink: #fff; --acc2: #2fb8a6; --good: #1f9e6d; --bad: #d6435a; --display: "Fredoka", system-ui, sans-serif; }
+h1, h2 { font-weight: 700; }
+.stage3d { border-radius: 14px; }
+.age { display: inline-grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--acc); color: #fff; font: 700 1.8rem var(--display); transform: rotate(-6deg); box-shadow: 0 3px 0 #d64d24; }
+.chapter { display: flex; gap: 14px; align-items: center; margin-bottom: 12px; }
+.slot { border: 2px dashed var(--line); border-radius: 14px; padding: 12px; margin: 8px 0; background: var(--card); }
+.slot.filled { border-style: solid; border-color: var(--acc2); }
+.slot .k { font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.statgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; }
+.tape { position: relative; background: var(--card); padding: 10px 10px 12px; border-radius: 6px; box-shadow: 0 2px 8px rgba(80,50,20,.12); transform: rotate(-1deg); margin: 18px 4px 12px; }
+.tape::before { content: ""; position: absolute; top: -10px; left: 50%; width: 90px; height: 20px; margin-left: -45px; background: rgba(255, 214, 120, .75); transform: rotate(2deg); }
+.tape .cap { text-align: center; font: 600 1rem var(--display); margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="hud hide" id="hud"><div class="in">
+  <div class="grow"><div class="ttl" id="hudT">Child Star</div><div class="sub" id="hudS"></div></div>
+  <div class="stats" id="hudStats"></div>
+  <button class="iconbtn" id="gear" aria-label="Settings">⚙</button>
+</div></div>
+<main id="app"></main>
+<nav class="tabs hide" id="tabs"><div class="in"></div></nav>
+<script src="../shared/hl.js?v=1.0.0"></script>
+<script src="../shared/stage3d.js?v=1.0.0"></script>
+<script src="game.js?v=1.0.0"></script>
+</body>
+</html>
